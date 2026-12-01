@@ -50,17 +50,34 @@ as $$
 declare
   wanted_username text;
 begin
-  wanted_username := coalesce(
-    nullif(new.raw_user_meta_data ->> 'username',''),
-    'loop_' || substr(replace(new.id::text,'-',''),1,12)
-  );
+  wanted_username := lower(regexp_replace(
+    coalesce(new.raw_user_meta_data ->> 'username',''),
+    '[^a-zA-Z0-9_.]', '', 'g'
+  ));
+  if char_length(wanted_username) < 3 then
+    wanted_username := 'loop_' || substr(replace(new.id::text,'-',''),1,12);
+  else
+    wanted_username := left(wanted_username,24);
+  end if;
+
   insert into public.profiles(id, username, display_name)
   values (
     new.id,
     wanted_username,
     coalesce(nullif(new.raw_user_meta_data ->> 'display_name',''), 'New Loop user')
   )
-  on conflict (id) do nothing;
+  on conflict do nothing;
+
+  -- If the chosen username already exists, use a unique ID-based fallback.
+  if not exists (select 1 from public.profiles p where p.id = new.id) then
+    insert into public.profiles(id, username, display_name)
+    values (
+      new.id,
+      'loop_' || substr(replace(new.id::text,'-',''),1,12),
+      coalesce(nullif(new.raw_user_meta_data ->> 'display_name',''), 'New Loop user')
+    )
+    on conflict (id) do nothing;
+  end if;
   return new;
 end;
 $$;
