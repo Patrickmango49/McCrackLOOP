@@ -84,7 +84,24 @@ body{background:radial-gradient(ellipse at 50% -22%,rgba(31,116,150,.23),transpa
  .composer,.post,.mini-profile,.icon-btn,.mobile-nav,.modal,.search{backdrop-filter:none;-webkit-backdrop-filter:none;background:#101a24}
 }
 
-</style>
+.page-sub,.greeting p,.clips-heading .eyebrow{display:none!important}
+.create-modal{width:min(620px,100%);padding:22px}
+.creator-tools{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:0 0 14px}
+.creator-tool{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 8px;border-radius:13px;background:rgba(155,205,230,.07);border:1px solid rgba(205,235,255,.12);color:#a9bfcb;font-size:15px}
+.creator-tool span{font-size:12px;font-weight:700}
+.creator-tool.active{background:rgba(66,217,245,.13);border-color:rgba(66,217,245,.42);color:#a6f0ff}
+.media-stage{position:relative;display:grid;place-items:center;min-height:220px;max-height:48vh;overflow:hidden;border:1px dashed rgba(180,220,240,.25);border-radius:17px;background:rgba(4,11,17,.65)}
+.media-stage img,.media-stage video{width:100%;max-height:48vh;object-fit:contain;background:#03070a}
+.media-empty{display:grid;justify-items:center;gap:7px;padding:36px 15px;color:#e8f4fa}
+.media-empty small{font-size:11px;color:var(--muted)}
+.media-empty-icon{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;background:rgba(66,217,245,.12);color:var(--cyan);font-size:26px}
+.camera-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px}
+.creator-caption{margin:15px 0 10px}
+.creator-caption textarea{min-height:82px}
+.creator-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0;color:#8da3b1;font-size:11px}
+.creator-footer .pill-btn{font-size:11px}
+.post-media video{width:100%;height:100%;object-fit:cover;display:block;background:#05090d}
+@media(max-width:560px){.create-modal{padding:16px}.creator-tool{flex-direction:column;gap:4px;padding:10px 4px}.media-stage{min-height:180px}.creator-footer{font-size:10px}}</style>
 </head>
 <body>
 <div class="app">
@@ -117,7 +134,7 @@ body{background:radial-gradient(ellipse at 50% -22%,rgba(31,116,150,.23),transpa
 
 </div>
 <nav class="mobile-nav"><button class="active" data-page="home"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></button><button data-page="explore"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button><button id="mobileCreate"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8m-4-4h8"/></svg></button><button data-page="reels"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m10 8 6 4-6 4z"/></svg></button><button data-page="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button></nav>
-<div class="modal-backdrop" id="createModal"><div class="modal"><div class="modal-head"><h2>Create a post</h2><button class="close" id="closeModal">✕</button></div><div class="field"><label>What's on your mind?</label><textarea id="postText" placeholder="Share a thought, a moment, or something you're into…"></textarea></div><div class="field"><label>Image URL (optional)</label><input id="postImage" placeholder="https://…"></div><button class="modal-submit" id="publishPost">Share with your loop</button></div></div>
+<div class="modal-backdrop" id="createModal"><div class="modal create-modal"><div class="modal-head"><h2>Create</h2><button class="close" id="closeModal" aria-label="Close">✕</button></div><div class="creator-tools"><button class="creator-tool active" data-tool="photo">▧ <span>Photo</span></button><button class="creator-tool" data-tool="video">▶ <span>Video</span></button><button class="creator-tool" data-tool="camera">◎ <span>Camera</span></button><button class="creator-tool" data-tool="file">＋ <span>Upload</span></button></div><div class="media-stage" id="mediaStage"><div class="media-empty" id="mediaEmpty"><div class="media-empty-icon">＋</div><b>Add a photo or video</b><small>Choose a file or open your camera</small></div><img id="mediaPreviewImage" hidden alt="Selected media preview"><video id="mediaPreviewVideo" controls playsinline hidden></video><video id="cameraPreview" autoplay muted playsinline hidden></video></div><div class="camera-actions" id="cameraActions" hidden><button class="pill-btn" id="capturePhoto">Capture photo</button><button class="pill-btn primary" id="recordVideo">Start recording</button><button class="pill-btn" id="stopCamera">Close camera</button></div><div class="field creator-caption"><label for="postText">Caption</label><textarea id="postText" placeholder="Write a caption…"></textarea></div><div class="creator-footer"><span id="mediaStatus">No media selected</span><button class="pill-btn" id="chooseMedia">Choose file</button></div><input id="mediaFile" type="file" accept="image/*" hidden><input id="videoFile" type="file" accept="video/*" hidden><input id="postImage" type="hidden"><button class="modal-submit" id="publishPost">Share post</button></div></div>
 <div class="toast" id="toast"></div>
 <script>
 const people=[
@@ -127,7 +144,7 @@ const people=[
 ];
 const storyPeople=[['Your story','',true],['Taylor','https://i.pravatar.cc/100?img=47'],['Jordan','https://i.pravatar.cc/100?img=32'],['Casey','https://i.pravatar.cc/100?img=11'],['Morgan','https://i.pravatar.cc/100?img=5'],['Riley','https://i.pravatar.cc/100?img=22'],['Avery','https://i.pravatar.cc/100?img=44']];
 const feed=document.getElementById('feed');
-function renderFeed(){feed.innerHTML=people.map((p,i)=>'<article class="post"><div class="post-head"><img class="avatar" src="'+p.avatar+'"><div class="post-user"><b>'+p.name+'</b><small>'+p.handle+' · '+p.time+'</small></div><button class="more" aria-label="More">···</button></div><div class="post-media"><img src="'+p.image+'" alt="'+p.tag+'"><span class="media-label">'+p.tag+'</span></div><div class="post-body"><div class="post-actions"><button class="action like"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg><span class="count">'+(24+i*13)+'</span></button><button class="action comment"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9.8 9.8 0 0 1-4-.8L3 21l1.8-4.4A8.3 8.3 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.5 8.5 0 0 1 9 8.5Z"/></svg><span>'+(5+i*2)+'</span></button><button class="action"><svg viewBox="0 0 24 24"><path d="m12 19 9 2-2-9M3 12l9-9 9 9M12 3v16"/></svg></button><button class="action save"><svg viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4-6 4z"/></svg></button></div><div class="caption"><b>'+p.handle+'</b>'+p.text+'</div><a class="comments-link" href="#">View all '+(5+i*2)+' comments</a></div></article>').join('')}
+function renderFeed(){feed.innerHTML=people.map((p,i)=>'<article class="post"><div class="post-head"><img class="avatar" src="'+p.avatar+'"><div class="post-user"><b>'+p.name+'</b><small>'+p.handle+' · '+p.time+'</small></div><button class="more" aria-label="More">···</button></div><div class="post-media">'+(p.video?'<video src="'+p.video+'" controls playsinline preload="metadata"></video>':'<img src="'+p.image+'" alt="'+p.tag+'">')+'<span class="media-label">'+p.tag+'</span></div><div class="post-body"><div class="post-actions"><button class="action like"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg><span class="count">'+(24+i*13)+'</span></button><button class="action comment"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9.8 9.8 0 0 1-4-.8L3 21l1.8-4.4A8.3 8.3 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.5 8.5 0 0 1 9 8.5Z"/></svg><span>'+(5+i*2)+'</span></button><button class="action"><svg viewBox="0 0 24 24"><path d="m12 19 9 2-2-9M3 12l9-9 9 9M12 3v16"/></svg></button><button class="action save"><svg viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4-6 4z"/></svg></button></div><div class="caption"><b>'+p.handle+'</b>'+p.text+'</div><a class="comments-link" href="#">View all '+(5+i*2)+' comments</a></div></article>').join('')}
 renderFeed();
 document.getElementById('stories').innerHTML=storyPeople.map((s,i)=>i===0?'<div class="story add" id="addStory"><div class="story-ring">＋</div><small>Your story</small></div>':'<div class="story"><div class="story-ring"><img src="'+s[1]+'"></div><small>'+s[0]+'</small></div>').join('');
 const clips=['photo-1519608487953-e999c86e7455','photo-1500530855697-b586d89ba3ee','photo-1470252649378-9c29740c9fa8','photo-1500534623283-312a4e6b7f16','photo-1470770841072-f978cf4d019e','photo-1497366754035-f200968a6e72'];
@@ -174,5 +191,26 @@ window.loopToast=toast;
  });
 })();
 
-</script>
+(()=>{
+ const modal=document.getElementById('createModal');if(!modal)return;
+ const fileInput=document.getElementById('mediaFile'),videoInput=document.getElementById('videoFile');
+ const imagePreview=document.getElementById('mediaPreviewImage'),videoPreview=document.getElementById('mediaPreviewVideo');
+ const camera=document.getElementById('cameraPreview'),empty=document.getElementById('mediaEmpty');
+ const status=document.getElementById('mediaStatus'),cameraActions=document.getElementById('cameraActions');
+ let media=null,stream=null,recorder=null,chunks=[];
+ const setStatus=t=>status.textContent=t;
+ function stopStream(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}camera.srcObject=null;camera.hidden=true;cameraActions.hidden=true}
+ function resetPreview(){imagePreview.hidden=true;videoPreview.hidden=true;camera.hidden=true;empty.hidden=false}
+ function showMedia(file){if(!file)return;stopStream();media=file;const url=URL.createObjectURL(file);empty.hidden=true;imagePreview.hidden=true;videoPreview.hidden=true;if(file.type.startsWith('video/')){videoPreview.src=url;videoPreview.hidden=false;setStatus(file.name+' · Video')}else{imagePreview.src=url;imagePreview.hidden=false;setStatus(file.name+' · Photo')}}
+ document.querySelectorAll('.creator-tool').forEach(b=>b.addEventListener('click',async()=>{document.querySelectorAll('.creator-tool').forEach(x=>x.classList.toggle('active',x===b));const type=b.dataset.tool;if(type==='camera'){if(!navigator.mediaDevices?.getUserMedia){setStatus('Camera is unavailable in this browser.');return}try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:true});imagePreview.hidden=true;videoPreview.hidden=true;empty.hidden=true;camera.srcObject=stream;camera.hidden=false;cameraActions.hidden=false;setStatus('Camera ready')}catch(e){setStatus('Camera permission was not granted. Upload a file instead.')}return}stopStream();(type==='video'?videoInput:fileInput).click()}));
+ document.getElementById('chooseMedia').onclick=()=>fileInput.click();
+ fileInput.onchange=()=>showMedia(fileInput.files[0]);videoInput.onchange=()=>showMedia(videoInput.files[0]);
+ document.getElementById('capturePhoto').onclick=()=>{if(!stream)return;const settings=stream.getVideoTracks()[0].getSettings(),canvas=document.createElement('canvas');canvas.width=settings.width||camera.videoWidth;canvas.height=settings.height||camera.videoHeight;canvas.getContext('2d').drawImage(camera,0,0,canvas.width,canvas.height);canvas.toBlob(blob=>{if(blob)showMedia(new File([blob],'loop-photo.jpg',{type:'image/jpeg'}))},'image/jpeg',.92)};
+ document.getElementById('recordVideo').onclick=()=>{if(!stream)return;if(!window.MediaRecorder){setStatus('Video recording is not supported here.');return}if(recorder?.state==='recording'){recorder.stop();return}chunks=[];try{recorder=new MediaRecorder(stream);recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=()=>{showMedia(new File([new Blob(chunks,{type:recorder.mimeType||'video/webm'})],'loop-video.webm',{type:recorder.mimeType||'video/webm'}));document.getElementById('recordVideo').textContent='Start recording'};recorder.start();document.getElementById('recordVideo').textContent='Stop recording';setStatus('Recording video')}catch(e){setStatus('Could not start recording on this device.')}};
+ document.getElementById('stopCamera').onclick=()=>{if(recorder?.state==='recording')recorder.stop();stopStream();if(!media)resetPreview()};
+ document.getElementById('closeModal').addEventListener('click',stopStream);modal.addEventListener('click',e=>{if(e.target===modal)stopStream()});
+ const originalPublish=document.getElementById('publishPost').onclick;
+ document.getElementById('publishPost').onclick=()=>{const caption=document.getElementById('postText').value.trim();if(!caption&&!media){setStatus('Add a caption or media first.');return}if(!media){originalPublish();return}const url=URL.createObjectURL(media),isVideo=media.type.startsWith('video/');people.unshift({name:'Your Name',handle:'@yourloop',avatar:'https://i.pravatar.cc/100?img=12',time:'Just now',text:caption,image:isVideo?'':url,video:isVideo?url:'',tag:isVideo?'Your video':'Your photo'});renderFeed();document.getElementById('postText').value='';media=null;fileInput.value='';videoInput.value='';stopStream();resetPreview();setStatus('No media selected');modal.classList.remove('open');go('home');toast('Added to the demo feed. Connect Supabase to publish for real.')};
+ window.addEventListener('beforeunload',stopStream);
+})();</script>
 </body></html>
