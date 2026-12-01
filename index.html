@@ -169,11 +169,12 @@ body{background:radial-gradient(ellipse at 50% -22%,rgba(31,116,150,.23),transpa
 const MCCRACK_AUTH_URL="https://agcrweayleevlkgcmqpy.supabase.co";
 const MCCRACK_AUTH_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFnY3J3ZWF5bGVldmxrZ2NtcXB5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE1MzI5ODcsImV4cCI6MjA4NzEwODk4N30.6ROZmRjDORSrfHP9yeZ_ofRHueHnq5K-C9c_jjxqBwQ";
 const LOOP_BRIDGE_URL="https://kidgdnveyccvadfinjkb.supabase.co/functions/v1/mccrack-loop-bridge";
+const LOOP_PUBLISHABLE_KEY="sb_publishable_5bNu5Hj02HhytwIvAs7zUA_bsIXZNxV";
 const authClient=window.supabase.createClient(MCCRACK_AUTH_URL,MCCRACK_AUTH_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 let loopSession=null, loopProfile=null, loopRemotePosts=false, authMode="signin";
 async function loopApi(action,payload={}){
   if(!loopSession?.access_token) throw new Error("Please sign in with your McCrack account.");
-  const response=await fetch(LOOP_BRIDGE_URL,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+loopSession.access_token},body:JSON.stringify({action,...payload})});
+  const response=await fetch(LOOP_BRIDGE_URL,{method:"POST",headers:{"Content-Type":"application/json","apikey":LOOP_PUBLISHABLE_KEY,"Authorization":"Bearer "+loopSession.access_token},body:JSON.stringify({action,...payload})});
   const result=await response.json().catch(()=>({error:"The Loop server returned an unreadable response."}));
   if(!response.ok) throw new Error(result.error||"Loop request failed.");
   return result;
