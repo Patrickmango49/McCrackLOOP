@@ -1,7 +1,6 @@
--- McCrackLOOP: allow identities from the existing McCrack Chat Auth project.
--- Run in the NEW McCrackLOOP Supabase project's SQL Editor after the original setup SQL.
--- This removes foreign keys to Loop's own auth.users and points social records to Loop profiles.
--- Requests are authenticated by the Edge Function against the original McCrack Auth project.
+-- McCrackLOOP: use the existing McCrack Chat Auth identities.
+-- Run this in the NEW Loop project's SQL Editor after SUPABASE_LOOP_SETUP.sql.
+-- The Edge Function validates the original McCrack access token before using service role.
 
 drop trigger if exists loop_auth_user_profile on auth.users;
 drop function if exists public.loop_create_profile_for_user();
@@ -9,46 +8,45 @@ drop function if exists public.loop_create_profile_for_user();
 do $$
 declare
   item record;
+  col_name text;
+  delete_rule text;
+  new_name text;
 begin
-  -- The Loop profiles table is now a local mirror keyed by the original McCrack user UUID.
+  -- Remove every FK that points at Loop's own auth.users, including profiles.id.
+  -- Keep each social table's UUID relationship but point it at the mirrored profiles table.
   for item in
-    select conrelid::regclass as table_name, conname
-    from pg_constraint
-    where contype = 'f'
-      and confrelid = 'auth.users'::regclass
-      and conrelid <> 'public.profiles'::regclass
+    select c.oid, c.conrelid, c.conname, c.conkey, c.confdeltype,
+           n.nspname as schema_name, t.relname as table_name
+    from pg_constraint c
+    join pg_class t on t.oid = c.conrelid
+    join pg_namespace n on n.oid = t.relnamespace
+    where c.contype = 'f' and c.confrelid = 'auth.users'::regclass
   loop
-    execute format('alter table %s drop constraint %I', item.table_name, item.conname);
-  end loop;
+    if item.table_name <> 'profiles' then
+      select a.attname into col_name
+      from pg_attribute a
+      where a.attrelid = item.conrelid and a.attnum = item.conkey[1];
 
-  -- Recreate references to public.profiles for all columns formerly linked to auth.users.
-  -- The columns retain their UUID type and names.
-  for item in
-    select table_schema, table_name, column_name
-    from information_schema.key_column_usage
-    where false
-  loop
-    null;
-  end loop;
+      delete_rule := case item.confdeltype
+        when 'n' then 'set null'
+        when 'c' then 'cascade'
+        when 'd' then 'set default'
+        when 'r' then 'restrict'
+        else 'no action'
+      end;
+      new_name := left('loop_external_' || item.conname, 60);
+    end if;
 
-  -- Explicitly restore the relationships used by the Loop schema.
-  alter table public.user_preferences add constraint loop_user_preferences_profile_fk
-    foreign key (user_id) references public.profiles(id) on delete cascade;
-  alter table public.follows add constraint loop_follows_follower_profile_fk
-    foreign key (follower_id) references public.profiles(id) on delete cascade;
-  alter table public.follows add constraint loop_follows_following_profile_fk
-    foreign key (following_id) references public.profiles(id) on delete cascade;
-  alter table public.friend_requests add constraint loop_friend_sender_profile_fk
-    foreign key (sender_id) references public.profiles(id) on delete cascade;
-  alter table public.friend_requests add constraint loop_friend_recipient_profile_fk
-    foreign key (recipient_id) references public.profiles(id) on delete cascade;
-  alter table public.posts add constraint loop_posts_author_profile_fk
-    foreign key (author_id) references public.profiles(id) on delete cascade;
-  alter table public.post_likes add constraint loop_post_likes_user_profile_fk
-    foreign key (user_id) references public.profiles(id) on delete cascade;
-  alter table public.post_comments add constraint loop_post_comments_author_profile_fk
-    foreign key (author_id) references public.profiles(id) on delete cascade;
+    execute format('alter table %s drop constraint %I', item.conrelid::regclass, item.conname);
+
+    if item.table_name <> 'profiles' then
+      execute format(
+        'alter table %s add constraint %I foreign key (%I) references public.profiles(id) on delete %s',
+        item.conrelid::regclass, new_name, col_name, delete_rule
+      );
+    end if;
+  end loop;
 end $$;
 
--- The Edge Function uses the private service role after independently validating
--- the user's access token against the original McCrack Auth project.
+-- The profiles.id column intentionally remains a plain UUID primary key.
+-- The Edge Function upserts a profile after validating the user against McCrack Auth.
