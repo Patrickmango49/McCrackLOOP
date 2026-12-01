@@ -20,7 +20,7 @@ Deno.serve(async (req) => {
     const authUrl = Deno.env.get("MCCRACK_AUTH_URL");
     const authAnon = Deno.env.get("MCCRACK_AUTH_ANON_KEY");
     const loopUrl = Deno.env.get("SUPABASE_URL");
-    const loopService = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const loopService = Deno.env.get("LOOP_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!authUrl || !authAnon || !loopUrl || !loopService) {
       return json({ error: "Server secrets are not configured." }, 500);
     }
