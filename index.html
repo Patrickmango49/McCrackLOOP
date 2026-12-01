@@ -193,10 +193,10 @@ authForm.addEventListener("submit",async e=>{
       const {data,error}=await authClient.auth.signUp({email,password});
       if(error)throw error;
       if(!data.session){authError.textContent="Check your email to confirm your account, then sign in.";return;}
-      loopSession=data.session;await finishLoopSignIn();
+      loopSession=data.session;
     }else{
       const {data,error}=await authClient.auth.signInWithPassword({email,password});
-      if(error)throw error;loopSession=data.session;await finishLoopSignIn();
+      if(error)throw error;loopSession=data.session;
     }
   }catch(err){authError.textContent=err.message||"Unable to sign in.";}
   finally{authSubmit.disabled=false;authSubmit.textContent=authMode==="signin"?"Sign in":"Create account";}
@@ -217,9 +217,9 @@ async function loadLoopFeed(){
   loopRemotePosts=true;renderFeed();
   if(!people.length)feed.innerHTML='<div class="empty-state"><h2>Your Loop starts here</h2><p>There are no public posts yet. Share the first one.</p></div>';
 }
-authClient.auth.onAuthStateChange(async(_event,session)=>{
+authClient.auth.onAuthStateChange((_event,session)=>{
   loopSession=session;
-  if(session){try{await finishLoopSignIn();}catch(err){authGate.hidden=false;authError.textContent=err.message||"Could not connect to Loop."}}
+  if(session){setTimeout(()=>finishLoopSignIn().catch(err=>{authGate.hidden=false;authError.textContent=err.message||"Could not connect to Loop."}),0);}
   else{authGate.hidden=false;loopProfile=null;loopRemotePosts=false;}
 });
 const people=[
