@@ -101,9 +101,37 @@ body{background:radial-gradient(ellipse at 50% -22%,rgba(31,116,150,.23),transpa
 .creator-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0;color:#8da3b1;font-size:11px}
 .creator-footer .pill-btn{font-size:11px}
 .post-media video{width:100%;height:100%;object-fit:cover;display:block;background:#05090d}
-@media(max-width:560px){.create-modal{padding:16px}.creator-tool{flex-direction:column;gap:4px;padding:10px 4px}.media-stage{min-height:180px}.creator-footer{font-size:10px}}</style>
+@media(max-width:560px){.create-modal{padding:16px}.creator-tool{flex-direction:column;gap:4px;padding:10px 4px}.media-stage{min-height:180px}.creator-footer{font-size:10px}}
+.auth-gate{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:20px;background:rgba(3,8,12,.88);backdrop-filter:blur(22px)}
+.auth-gate[hidden]{display:none}
+.auth-panel{width:min(430px,100%);padding:30px;border:1px solid rgba(103,220,239,.2);border-radius:24px;background:linear-gradient(145deg,#101b24,#091117);box-shadow:0 24px 90px #0009}
+.auth-brand{font:800 25px Manrope,sans-serif;color:#f4fbff;margin:0 0 8px}.auth-brand span{color:var(--cyan)}
+.auth-sub{color:var(--muted);font-size:13px;line-height:1.6;margin:0 0 22px}
+.auth-panel label{display:block;color:#b8cbd5;font-size:12px;margin:13px 0 7px}
+.auth-panel input{width:100%;padding:13px 14px;border-radius:12px;border:1px solid #29404c;background:#081118;color:#f4fbff;outline:none}
+.auth-panel input:focus{border-color:var(--cyan)}
+.auth-submit{width:100%;margin-top:18px;padding:13px;border:0;border-radius:12px;background:var(--cyan);color:#031015;font-weight:800;cursor:pointer}
+.auth-switch{width:100%;margin-top:13px;background:none;border:0;color:#9bb5c2;cursor:pointer;font-size:12px}
+.auth-error{color:#ff9b9b;font-size:12px;min-height:18px;margin-top:10px}
+.auth-user{font-size:11px;color:#8ea7b4;margin-top:8px}
+</style>
 </head>
 <body>
+
+<div class="auth-gate" id="authGate">
+  <div class="auth-panel">
+    <h1 class="auth-brand">McCrack <span>Loop</span></h1>
+    <p class="auth-sub">Sign in with your existing McCrack account to continue. Your Loop profile will sync from McCrack Chat.</p>
+    <form id="authForm">
+      <label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com">
+      <label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="current-password" required minlength="6" placeholder="Your McCrack password">
+      <button class="auth-submit" id="authSubmit" type="submit">Sign in</button>
+    </form>
+    <button class="auth-switch" id="authSwitch" type="button">Need an account? Create one</button>
+    <div class="auth-error" id="authError" role="status"></div>
+    <div class="auth-user" id="authStatus">Shared McCrack account · Secure sign-in</div>
+  </div>
+</div>
 <div class="app">
 <aside class="sidebar">
 <a class="brand" href="#"><div class="brand-mark">M</div><span>McCrack <span>Loop</span></span></a>
@@ -136,7 +164,64 @@ body{background:radial-gradient(ellipse at 50% -22%,rgba(31,116,150,.23),transpa
 <nav class="mobile-nav"><button class="active" data-page="home"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></button><button data-page="explore"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button><button id="mobileCreate"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8m-4-4h8"/></svg></button><button data-page="reels"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m10 8 6 4-6 4z"/></svg></button><button data-page="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button></nav>
 <div class="modal-backdrop" id="createModal"><div class="modal create-modal"><div class="modal-head"><h2>Create</h2><button class="close" id="closeModal" aria-label="Close">✕</button></div><div class="creator-tools"><button class="creator-tool active" data-tool="photo">▧ <span>Photo</span></button><button class="creator-tool" data-tool="video">▶ <span>Video</span></button><button class="creator-tool" data-tool="camera">◎ <span>Camera</span></button><button class="creator-tool" data-tool="file">＋ <span>Upload</span></button></div><div class="media-stage" id="mediaStage"><div class="media-empty" id="mediaEmpty"><div class="media-empty-icon">＋</div><b>Add a photo or video</b><small>Choose a file or open your camera</small></div><img id="mediaPreviewImage" hidden alt="Selected media preview"><video id="mediaPreviewVideo" controls playsinline hidden></video><video id="cameraPreview" autoplay muted playsinline hidden></video></div><div class="camera-actions" id="cameraActions" hidden><button class="pill-btn" id="capturePhoto">Capture photo</button><button class="pill-btn primary" id="recordVideo">Start recording</button><button class="pill-btn" id="stopCamera">Close camera</button></div><div class="field creator-caption"><label for="postText">Caption</label><textarea id="postText" placeholder="Write a caption…"></textarea></div><div class="creator-footer"><span id="mediaStatus">No media selected</span><button class="pill-btn" id="chooseMedia">Choose file</button></div><input id="mediaFile" type="file" accept="image/*,video/*" hidden><input id="videoFile" type="file" accept="video/*" hidden><input id="postImage" type="hidden"><button class="modal-submit" id="publishPost">Share post</button></div></div>
 <div class="toast" id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+const MCCRACK_AUTH_URL="https://agcrweayleevlkgcmqpy.supabase.co";
+const MCCRACK_AUTH_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFnY3J3ZWF5bGVldmxrZ2NtcXB5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE1MzI5ODcsImV4cCI6MjA4NzEwODk4N30.6ROZmRjDORSrfHP9yeZ_ofRHueHnq5K-C9c_jjxqBwQ";
+const LOOP_BRIDGE_URL="https://kidgdnveyccvadfinjkb.supabase.co/functions/v1/mccrack-loop-bridge";
+const authClient=window.supabase.createClient(MCCRACK_AUTH_URL,MCCRACK_AUTH_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+let loopSession=null, loopProfile=null, loopRemotePosts=false, authMode="signin";
+async function loopApi(action,payload={}){
+  if(!loopSession?.access_token) throw new Error("Please sign in with your McCrack account.");
+  const response=await fetch(LOOP_BRIDGE_URL,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+loopSession.access_token},body:JSON.stringify({action,...payload})});
+  const result=await response.json().catch(()=>({error:"The Loop server returned an unreadable response."}));
+  if(!response.ok) throw new Error(result.error||"Loop request failed.");
+  return result;
+}
+const authGate=document.getElementById("authGate");
+const authForm=document.getElementById("authForm");
+const authError=document.getElementById("authError");
+const authSubmit=document.getElementById("authSubmit");
+const authSwitch=document.getElementById("authSwitch");
+function setAuthMode(mode){authMode=mode;authSubmit.textContent=mode==="signin"?"Sign in":"Create account";authSwitch.textContent=mode==="signin"?"Need an account? Create one":"Already have an account? Sign in";document.getElementById("authPassword").autocomplete=mode==="signin"?"current-password":"new-password";authError.textContent="";}
+authSwitch.addEventListener("click",()=>setAuthMode(authMode==="signin"?"signup":"signin"));
+authForm.addEventListener("submit",async e=>{
+  e.preventDefault();authError.textContent="";authSubmit.disabled=true;authSubmit.textContent=authMode==="signin"?"Signing in…":"Creating…";
+  const email=document.getElementById("authEmail").value.trim(),password=document.getElementById("authPassword").value;
+  try{
+    if(authMode==="signup"){
+      const {data,error}=await authClient.auth.signUp({email,password});
+      if(error)throw error;
+      if(!data.session){authError.textContent="Check your email to confirm your account, then sign in.";return;}
+      loopSession=data.session;await finishLoopSignIn();
+    }else{
+      const {data,error}=await authClient.auth.signInWithPassword({email,password});
+      if(error)throw error;loopSession=data.session;await finishLoopSignIn();
+    }
+  }catch(err){authError.textContent=err.message||"Unable to sign in.";}
+  finally{authSubmit.disabled=false;authSubmit.textContent=authMode==="signin"?"Sign in":"Create account";}
+});
+async function finishLoopSignIn(){
+  const result=await loopApi("profile");loopProfile=result.profile;
+  authGate.hidden=true;document.querySelector(".mini-profile b").textContent=loopProfile.display_name||"Your profile";
+  document.querySelector(".mini-profile small").textContent="@"+loopProfile.username;
+  const avatar=loopProfile.avatar_url||"https://i.pravatar.cc/100?img=12";
+  document.querySelector(".mini-profile .avatar").src=avatar;
+  const profileCard=document.querySelector("#page-profile .right-card");
+  if(profileCard){profileCard.querySelector("img").src=avatar;profileCard.querySelector("h2").textContent=loopProfile.display_name||"Your profile";profileCard.querySelector("p").textContent="@"+loopProfile.username;}
+  await loadLoopFeed();
+}
+async function loadLoopFeed(){
+  const result=await loopApi("feed");
+  people.splice(0,people.length,...(result.posts||[]).map(p=>({id:p.id,remote:true,name:p.profiles?.display_name||"McCrack user",handle:"@"+(p.profiles?.username||"user"),avatar:p.profiles?.avatar_url||"https://i.pravatar.cc/100?img=12",time:new Date(p.created_at).toLocaleString(),text:p.body||"",image:p.media_type==="image"?p.media_url:"",video:p.media_type==="video"?p.media_url:"",tag:p.media_type==="text"?"": "Shared media"})));
+  loopRemotePosts=true;renderFeed();
+  if(!people.length)feed.innerHTML='<div class="empty-state"><h2>Your Loop starts here</h2><p>There are no public posts yet. Share the first one.</p></div>';
+}
+authClient.auth.onAuthStateChange(async(_event,session)=>{
+  loopSession=session;
+  if(session){try{await finishLoopSignIn();}catch(err){authGate.hidden=false;authError.textContent=err.message||"Could not connect to Loop."}}
+  else{authGate.hidden=false;loopProfile=null;loopRemotePosts=false;}
+});
 const people=[
 {name:'Taylor Reed',handle:'@tayloronthego',avatar:'https://i.pravatar.cc/100?img=47',time:'12 min ago',text:'Found a new little spot to unwind this afternoon. Sometimes the best plans are the unplanned ones. ✨',image:'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?w=1200&q=85',tag:'A quiet moment'},
 {name:'Jordan Kim',handle:'@jordankim',avatar:'https://i.pravatar.cc/100?img=32',time:'38 min ago',text:'Been working on a new creative project lately. More to share soon 👀 #CreativeCorner',image:'https://images.unsplash.com/photo-1497366754035-f200968a6e72?w=1200&q=85',tag:'Work in progress'},
@@ -144,7 +229,8 @@ const people=[
 ];
 const storyPeople=[['Your story','',true],['Taylor','https://i.pravatar.cc/100?img=47'],['Jordan','https://i.pravatar.cc/100?img=32'],['Casey','https://i.pravatar.cc/100?img=11'],['Morgan','https://i.pravatar.cc/100?img=5'],['Riley','https://i.pravatar.cc/100?img=22'],['Avery','https://i.pravatar.cc/100?img=44']];
 const feed=document.getElementById('feed');
-function renderFeed(){feed.innerHTML=people.map((p,i)=>'<article class="post"><div class="post-head"><img class="avatar" src="'+p.avatar+'"><div class="post-user"><b>'+p.name+'</b><small>'+p.handle+' · '+p.time+'</small></div><button class="more" aria-label="More">···</button></div><div class="post-media">'+(p.video?'<video src="'+p.video+'" controls playsinline preload="metadata"></video>':'<img src="'+p.image+'" alt="'+p.tag+'">')+'<span class="media-label">'+p.tag+'</span></div><div class="post-body"><div class="post-actions"><button class="action like"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg><span class="count">'+(24+i*13)+'</span></button><button class="action comment"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9.8 9.8 0 0 1-4-.8L3 21l1.8-4.4A8.3 8.3 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.5 8.5 0 0 1 9 8.5Z"/></svg><span>'+(5+i*2)+'</span></button><button class="action"><svg viewBox="0 0 24 24"><path d="m12 19 9 2-2-9M3 12l9-9 9 9M12 3v16"/></svg></button><button class="action save"><svg viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4-6 4z"/></svg></button></div><div class="caption"><b>'+p.handle+'</b>'+p.text+'</div><a class="comments-link" href="#">View all '+(5+i*2)+' comments</a></div></article>').join('')}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function renderFeed(){feed.innerHTML=people.map((p,i)=>'<article class="post" data-post-id="'+esc(p.id||"")+'"><div class="post-head"><img class="avatar" src="'+esc(p.avatar)+'"><div class="post-user"><b>'+esc(p.name)+'</b><small>'+esc(p.handle)+' · '+esc(p.time)+'</small></div><button class="more" aria-label="More">···</button></div>'+(p.image||p.video?'<div class="post-media">'+(p.video?'<video src="'+esc(p.video)+'" controls playsinline preload="metadata"></video>':'<img src="'+esc(p.image)+'" alt="'+esc(p.tag)+'">')+'<span class="media-label">'+esc(p.tag)+'</span></div>':'')+'<div class="post-body"><div class="post-actions"><button class="action like" aria-label="Like"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg><span class="count">'+(p.remote?0:24+i*13)+'</span></button><button class="action comment"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9.8 9.8 0 0 1-4-.8L3 21l1.8-4.4A8.3 8.3 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.5 8.5 0 0 1 9 8.5Z"/></svg><span>Comment</span></button><button class="action share"><svg viewBox="0 0 24 24"><path d="m12 19 9 2-2-9M3 12l9-9 9 9M12 3v16"/></svg></button><button class="action save"><svg viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4-6 4z"/></svg></button></div><div class="caption"><b>'+esc(p.handle)+'</b> '+esc(p.text)+'</div><a class="comments-link" href="#">View comments</a></div></article>').join('')}
 renderFeed();
 document.getElementById('stories').innerHTML=storyPeople.map((s,i)=>i===0?'<div class="story add" id="addStory"><div class="story-ring">＋</div><small>Your story</small></div>':'<div class="story"><div class="story-ring"><img src="'+s[1]+'"></div><small>'+s[0]+'</small></div>').join('');
 const clips=['photo-1519608487953-e999c86e7455','photo-1500530855697-b586d89ba3ee','photo-1470252649378-9c29740c9fa8','photo-1500534623283-312a4e6b7f16','photo-1470770841072-f978cf4d019e','photo-1497366754035-f200968a6e72'];
@@ -157,14 +243,15 @@ document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',e=>
 const modal=document.getElementById('createModal');function openModal(){modal.classList.add('open')}function closeModal(){modal.classList.remove('open')}
 document.getElementById('createBtn').onclick=openModal;document.getElementById('mobileCreate').onclick=openModal;document.getElementById('closeModal').onclick=closeModal;document.getElementById('photoBtn').onclick=openModal;modal.addEventListener('click',e=>{if(e.target===modal)closeModal()});
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2300)}
-document.getElementById('publishPost').onclick=()=>{const text=document.getElementById('postText').value.trim();const image=document.getElementById('postImage').value.trim();if(!text){toast('Add a caption before posting.');return}people.unshift({name:'Your Name',handle:'@yourloop',avatar:'https://i.pravatar.cc/100?img=12',time:'Just now',text,image:image||'https://images.unsplash.com/photo-1497366754035-f200968a6e72?w=1200&q=85',tag:'Your new post'});renderFeed();document.getElementById('postText').value='';document.getElementById('postImage').value='';closeModal();go('home');toast('Your post was added to the demo feed.')};
-document.getElementById('quickCreate').onclick=()=>{const v=document.getElementById('quickPost').value.trim();if(!v){openModal();return}document.getElementById('postText').value=v;document.getElementById('quickPost').value='';openModal()};
-feed.addEventListener('click',e=>{const like=e.target.closest('.like');if(like){like.classList.toggle('liked');const n=like.querySelector('.count');n.textContent=Number(n.textContent)+(like.classList.contains('liked')?1:-1)}const save=e.target.closest('.save');if(save){save.style.color=save.style.color?'':'var(--cyan)';toast('Saved posts will appear in your profile.')}const comment=e.target.closest('.comment');if(comment)toast('Comments will be enabled when the social backend is connected.')});
+document.getElementById('publishPost').onclick=async()=>{const text=document.getElementById('postText').value.trim();const image=document.getElementById('postImage').value.trim();if(!text&&!image){toast('Add a caption before posting.');return}if(!loopSession){toast('Sign in first.');return}if(image||document.getElementById('mediaPreviewImage').src||document.getElementById('mediaPreviewVideo').src){toast('Media uploads are the next backend step. Text posts are ready now.');return}try{await loopApi("create_post",{body:text,media_type:"text"});document.getElementById('postText').value='';document.getElementById('postImage').value='';closeModal();go('home');await loadLoopFeed();toast('Your post is live on McCrack Loop.')}catch(err){toast(err.message)}};
+document.getElementById('quickCreate').onclick=async()=>{const v=document.getElementById('quickPost').value.trim();if(!v){openModal();return}if(!loopSession){toast('Sign in first.');return}try{await loopApi("create_post",{body:v,media_type:"text"});document.getElementById('quickPost').value='';await loadLoopFeed();toast('Your post is live on McCrack Loop.')}catch(err){toast(err.message)}};
+feed.addEventListener('click',async e=>{const card=e.target.closest('.post'),postId=card?.dataset.postId;const like=e.target.closest('.like');if(like){like.classList.toggle('liked');const n=like.querySelector('.count');n.textContent=Number(n.textContent)+(like.classList.contains('liked')?1:-1);if(postId&&loopSession){try{await loopApi(like.classList.contains('liked')?"like":"unlike",{post_id:postId})}catch(err){toast(err.message)}}return}const save=e.target.closest('.save');if(save){save.style.color=save.style.color?'':'var(--cyan)';toast('Saved posts will be connected next.')}const comment=e.target.closest('.comment');if(comment){const value=prompt("Write a comment");if(value&&postId){try{await loopApi("comment",{post_id:postId,body:value});toast("Comment posted.")}catch(err){toast(err.message)}}}});
 document.querySelectorAll('.follow').forEach(b=>b.onclick=()=>{b.textContent=b.textContent==='Follow'?'Following':'Follow';b.style.background=b.textContent==='Following'?'#153b43':'';toast(b.textContent==='Following'?'Following!':'Unfollowed')});
 document.getElementById('addStory').onclick=()=>toast('Story creation is coming in the next UI pass.');
 document.getElementById('editProfile').onclick=()=>toast('Profile editing will be connected in a later pass.');
 document.querySelectorAll('.search input').forEach(input=>input.addEventListener('keydown',e=>{if(e.key==='Enter'){go('explore');toast('Search will be connected to real posts and people soon.')}}));
 window.loopToast=toast;
+const logoutButton=document.createElement("button");logoutButton.className="pill-btn";logoutButton.textContent="Sign out";logoutButton.style.marginTop="14px";document.querySelector("#page-profile .right-card")?.appendChild(logoutButton);logoutButton.addEventListener("click",async()=>{await authClient.auth.signOut();toast("Signed out.");});
 
 /* Loop Clips: independent vertical snap-scrolling video stream */
 (()=>{
