@@ -16,7 +16,9 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "POST required" }, 405);
 
+  let stage = "startup";
   try {
+    stage = "configuration";
     const authUrl = Deno.env.get("MCCRACK_AUTH_URL");
     const authAnon = Deno.env.get("MCCRACK_AUTH_ANON_KEY");
     const loopUrl = Deno.env.get("SUPABASE_URL");
@@ -25,6 +27,7 @@ Deno.serve(async (req) => {
       return json({ error: "Server secrets are not configured." }, 500);
     }
 
+    stage = "request authentication";
     const header = req.headers.get("Authorization") || "";
     const token = header.replace(/^Bearer\s+/i, "").trim();
     if (!token) return json({ error: "Sign in with your McCrack account first." }, 401);
@@ -37,6 +40,7 @@ Deno.serve(async (req) => {
     if (authError || !authData.user) return json({ error: "Your McCrack session is invalid or expired." }, 401);
 
     const user = authData.user;
+    stage = "Loop database connection";
     const loop = createClient(loopUrl, loopService, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
@@ -46,6 +50,7 @@ Deno.serve(async (req) => {
       global: { headers: { Authorization: `Bearer ${token}` } },
       auth: { persistSession: false, autoRefreshToken: false },
     });
+    stage = "McCrack profile lookup";
     const { data: oldProfile } = await profileClient
       .from("profiles")
       .select("username,display_name,avatar_url,bio,banner_url")
@@ -63,15 +68,25 @@ Deno.serve(async (req) => {
       banner_url: oldProfile?.banner_url || null,
       updated_at: new Date().toISOString(),
     };
-    const { error: profileError } = await loop.from("profiles").upsert(profile, { onConflict: "id" });
+    stage = "Loop profile sync";
+    let { error: profileError } = await loop.from("profiles").upsert(profile, { onConflict: "id" });
+    // A username may already belong to a different Loop profile. Retry with a
+    // stable ID-derived username rather than failing the entire sign-in.
+    if (profileError && (profileError.code === "23505" || /duplicate key|unique constraint/i.test(profileError.message || ""))) {
+      profile.username = "loop_" + user.id.replaceAll("-", "").slice(0, 18);
+      const retry = await loop.from("profiles").upsert(profile, { onConflict: "id" });
+      profileError = retry.error;
+    }
     if (profileError) throw profileError;
 
+    stage = "request parsing";
     const body = await req.json();
     const action = String(body?.action || "");
 
     if (action === "profile") return json({ user: { id: user.id, email: user.email }, profile });
 
     if (action === "feed") {
+      stage = "feed query";
       const { data, error } = await loop.from("posts")
         .select("id,author_id,body,media_url,media_type,thumbnail_url,visibility,created_at,profiles(username,display_name,avatar_url)")
         .eq("visibility", "public").order("created_at", { ascending: false }).limit(50);
@@ -80,6 +95,7 @@ Deno.serve(async (req) => {
     }
 
     if (action === "create_post") {
+      stage = "post creation";
       const bodyText = String(body?.body || "").slice(0, 5000);
       const mediaUrl = body?.media_url ? String(body.media_url) : null;
       const mediaType = ["text", "image", "video"].includes(body?.media_type) ? body.media_type : "text";
@@ -93,6 +109,7 @@ Deno.serve(async (req) => {
     }
 
     if (action === "delete_post") {
+      stage = "post deletion";
       const postId = String(body?.post_id || "");
       const { data, error } = await loop.from("posts").delete()
         .eq("id", postId).eq("author_id", user.id).select("id").maybeSingle();
@@ -102,6 +119,7 @@ Deno.serve(async (req) => {
     }
 
     if (action === "like" || action === "unlike") {
+      stage = "post reaction";
       const postId = String(body?.post_id || "");
       if (action === "like") {
         const { error } = await loop.from("post_likes").upsert({ post_id: postId, user_id: user.id });
@@ -114,6 +132,7 @@ Deno.serve(async (req) => {
     }
 
     if (action === "comment") {
+      stage = "comment creation";
       const postId = String(body?.post_id || "");
       const comment = String(body?.body || "").trim();
       if (!comment || comment.length > 2000) return json({ error: "Comments must be 1–2,000 characters." }, 400);
@@ -125,7 +144,8 @@ Deno.serve(async (req) => {
 
     return json({ error: "Unknown action." }, 400);
   } catch (error) {
-    console.error("McCrackLOOP bridge error:", error);
-    return json({ error: error instanceof Error ? error.message : "Unexpected server error." }, 500);
+    console.error("McCrackLOOP bridge error at " + stage + ":", error);
+    const detail = error instanceof Error ? error.message : String(error);
+    return json({ error: detail || "Unexpected server error.", stage }, 500);
   }
 });
