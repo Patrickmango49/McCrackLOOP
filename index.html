@@ -114,6 +114,45 @@ body{background:radial-gradient(ellipse at 50% -22%,rgba(31,116,150,.23),transpa
 .auth-switch{width:100%;margin-top:13px;background:none;border:0;color:#9bb5c2;cursor:pointer;font-size:12px}
 .auth-error{color:#ff9b9b;font-size:12px;min-height:18px;margin-top:10px}
 .auth-user{font-size:11px;color:#8ea7b4;margin-top:8px}
+
+/* Refined liquid-glass pass: calmer surfaces, clearer hierarchy, softer depth. */
+:root{--glass:rgba(19,31,42,.58);--glass-edge:rgba(220,243,255,.16);--cyan:#69e5fa}
+body{background:radial-gradient(ellipse at 48% -20%,rgba(49,157,190,.22),transparent 46%),radial-gradient(ellipse at 100% 65%,rgba(67,105,180,.10),transparent 34%),#070b10}
+.sidebar{border-right:1px solid rgba(220,243,255,.075)}
+.brand{margin-bottom:30px}
+.nav{gap:4px}
+.nav button{border:1px solid transparent;border-radius:15px;padding:12px 13px;color:#9aabb7}
+.nav button:hover{background:rgba(210,240,255,.065);border-color:rgba(220,243,255,.08);transform:none}
+.nav button.active{background:linear-gradient(115deg,rgba(92,218,242,.13),rgba(92,148,255,.07));border-color:rgba(117,222,246,.15);box-shadow:inset 0 0 0 1px rgba(255,255,255,.025);color:#effaff}
+.main{padding-top:26px}
+.greeting h1{font-size:26px;letter-spacing:-1px}
+.composer,.post,.mini-profile,.icon-btn,.search,.right-card,.mobile-nav,.modal{background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.018)),var(--glass);border:1px solid var(--glass-edge);box-shadow:0 18px 48px rgba(0,0,0,.20),inset 0 1px rgba(255,255,255,.10);backdrop-filter:blur(30px) saturate(1.45);-webkit-backdrop-filter:blur(30px) saturate(1.45)}
+.composer{border-radius:22px;padding:15px 17px}
+.composer input{font-size:13px}
+.post{border-radius:21px;overflow:hidden}
+.post-head{padding:15px 17px}
+.post-body{padding:14px 17px 17px}
+.post-media{background:rgba(5,13,20,.7)}
+.pill-btn{border-radius:99px;padding:9px 14px;background:rgba(220,243,255,.075);border-color:rgba(220,243,255,.12)}
+.pill-btn.primary,.auth-submit,.modal-submit{background:linear-gradient(125deg,#72e8f8,#7baeff);color:#041018;box-shadow:0 8px 24px rgba(65,191,229,.18)}
+.icon-btn{border-radius:15px}
+.auth-gate{background:rgba(3,8,13,.72);backdrop-filter:blur(30px) saturate(1.35);-webkit-backdrop-filter:blur(30px) saturate(1.35)}
+.auth-panel{position:relative;overflow:hidden;width:min(420px,100%);padding:32px;border:1px solid rgba(218,244,255,.19);border-radius:28px;background:linear-gradient(145deg,rgba(255,255,255,.10),rgba(255,255,255,.025)),rgba(12,23,33,.82);box-shadow:0 30px 100px rgba(0,0,0,.55),inset 0 1px rgba(255,255,255,.13);backdrop-filter:blur(38px) saturate(1.5);-webkit-backdrop-filter:blur(38px) saturate(1.5)}
+.auth-panel:before{content:"";position:absolute;inset:-100px -80px auto;height:180px;background:radial-gradient(ellipse,rgba(75,211,244,.18),transparent 68%);pointer-events:none}
+.auth-brand{position:relative;font-size:27px;letter-spacing:-1.1px}
+.auth-sub{position:relative;margin-bottom:24px;max-width:330px}
+.auth-panel label{font-size:11px;letter-spacing:.2px;color:#b8cbd5}
+.auth-panel input{padding:14px 15px;border-radius:14px;background:rgba(4,12,19,.55);border:1px solid rgba(215,240,255,.14);box-shadow:inset 0 1px 5px rgba(0,0,0,.18)}
+.auth-panel input:focus{border-color:rgba(105,229,250,.7);box-shadow:0 0 0 3px rgba(105,229,250,.10)}
+.auth-submit{padding:14px;border-radius:14px;margin-top:20px}
+.auth-submit:disabled{opacity:.6;cursor:wait}
+.auth-switch{padding:8px}
+.auth-error{line-height:1.5;overflow-wrap:anywhere}
+.mobile-nav{background:rgba(14,25,36,.74)}
+.video-feed{border-radius:22px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+@media(max-width:700px){.main{padding-top:19px}.composer{border-radius:19px}.post{border-radius:19px}.auth-panel{padding:27px 23px;border-radius:25px}}
+@media(prefers-reduced-transparency:reduce){.auth-panel{backdrop-filter:none;-webkit-backdrop-filter:none;background:#101a24}}
+
 </style>
 </head>
 <body>
@@ -175,8 +214,9 @@ let loopSession=null, loopProfile=null, loopRemotePosts=false, authMode="signin"
 async function loopApi(action,payload={}){
   if(!loopSession?.access_token) throw new Error("Please sign in with your McCrack account.");
   const response=await fetch(LOOP_BRIDGE_URL,{method:"POST",headers:{"Content-Type":"application/json","apikey":LOOP_PUBLISHABLE_KEY,"Authorization":"Bearer "+loopSession.access_token},body:JSON.stringify({action,...payload})});
-  const result=await response.json().catch(()=>({error:"The Loop server returned an unreadable response."}));
-  if(!response.ok) throw new Error(result.error||"Loop request failed.");
+  const raw=await response.text();
+  let result;try{result=JSON.parse(raw)}catch{result={error:raw.slice(0,220)||"The Loop server returned an unreadable response."};}
+  if(!response.ok){const stage=result.stage?" ("+result.stage+")":"";throw new Error((result.error||"Loop request failed.")+stage+" · HTTP "+response.status);}
   return result;
 }
 const authGate=document.getElementById("authGate");
@@ -220,7 +260,7 @@ async function loadLoopFeed(){
 }
 authClient.auth.onAuthStateChange((_event,session)=>{
   loopSession=session;
-  if(session){setTimeout(()=>finishLoopSignIn().catch(err=>{authGate.hidden=false;authError.textContent=err.message||"Could not connect to Loop."}),0);}
+  if(session){setTimeout(()=>finishLoopSignIn().catch(err=>{authGate.hidden=false;authError.textContent=err.message||"Could not connect to Loop.";console.error("McCrackLOOP sign-in sync failed:",err);}),0);}
   else{authGate.hidden=false;loopProfile=null;loopRemotePosts=false;}
 });
 const people=[
