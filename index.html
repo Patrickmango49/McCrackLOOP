@@ -393,7 +393,8 @@ async function finishLoopSignIn(){
   const avatar=loopProfile.avatar_url||"https://i.pravatar.cc/100?img=12";
   document.querySelector(".mini-profile .avatar").src=avatar;
   const profileCard=document.querySelector("#page-profile .right-card");
-  if(profileCard){profileCard.querySelector("img").src=avatar;profileCard.querySelector("h2").textContent=loopProfile.display_name||"Your profile";profileCard.querySelector("p").textContent="@"+loopProfile.username;}\n  const profileIdentity=document.querySelector("#page-profile .profile-identity");if(profileIdentity){profileIdentity.querySelector("h2").textContent=loopProfile.display_name||"Your profile";profileIdentity.querySelector("p").textContent="@"+loopProfile.username;profileIdentity.querySelector("span").textContent=loopProfile.bio||"";}const profileAvatar=document.querySelector("#page-profile .profile-avatar");if(profileAvatar)profileAvatar.src=avatar;
+  if(profileCard){profileCard.querySelector("img").src=avatar;profileCard.querySelector("h2").textContent=loopProfile.display_name||"Your profile";profileCard.querySelector("p").textContent="@"+loopProfile.username;}
+  const profileIdentity=document.querySelector("#page-profile .profile-identity");if(profileIdentity){profileIdentity.querySelector("h2").textContent=loopProfile.display_name||"Your profile";profileIdentity.querySelector("p").textContent="@"+loopProfile.username;profileIdentity.querySelector("span").textContent=loopProfile.bio||"";}const profileAvatar=document.querySelector("#page-profile .profile-avatar");if(profileAvatar)profileAvatar.src=avatar;
   await loadLoopFeed();
 }
 async function loadLoopFeed(){
