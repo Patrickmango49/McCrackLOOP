@@ -324,7 +324,7 @@ async function loopApi(action,payload={}){
   }
   if(action==="feed"){
     const {data,error}=await authClient.from("loop_posts")
-      .select("id,author_id,body,media_url,media_type,thumbnail_url,visibility,created_at,profiles(username,display_name,avatar_url),loop_post_likes(count)")
+      .select("id,author_id,body,media_url,media_type,thumbnail_url,visibility,created_at,profiles!loop_posts_author_id_fkey(username,display_name,avatar_url),loop_post_likes(count)")
       .eq("visibility","public").order("created_at",{ascending:false}).limit(50);
     if(error)throw error;
     return {posts:data||[]};
