@@ -153,6 +153,80 @@ body{background:radial-gradient(ellipse at 48% -20%,rgba(49,157,190,.22),transpa
 @media(max-width:700px){.main{padding-top:19px}.composer{border-radius:19px}.post{border-radius:19px}.auth-panel{padding:27px 23px;border-radius:25px}}
 @media(prefers-reduced-transparency:reduce){.auth-panel{backdrop-filter:none;-webkit-backdrop-filter:none;background:#101a24}}
 
+
+/* Clean inbox, profile and creator surfaces */
+.page > .page-title{display:none}
+.main.subpage .topbar{margin-bottom:18px}
+.main.subpage .greeting p{display:none!important}
+.messages-shell{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);height:min(720px,calc(100vh - 150px));min-height:520px;overflow:hidden;border:1px solid var(--line);border-radius:22px;background:rgba(12,21,29,.76);box-shadow:0 20px 55px #0003}
+.messages-inbox{display:flex;flex-direction:column;min-width:0;border-right:1px solid var(--line);background:rgba(18,29,39,.62)}
+.messages-heading{display:flex;align-items:center;justify-content:space-between;padding:21px 19px 15px}
+.messages-heading h2{font:800 22px Manrope;margin:0;letter-spacing:-.7px}
+.messages-heading span{display:block;color:var(--muted);font-size:11px;margin-top:4px}
+.messages-heading .icon-btn{width:36px;height:36px}
+.message-search{display:flex;align-items:center;gap:9px;margin:0 15px 13px;padding:10px 12px;border-radius:12px;background:#08121a;border:1px solid var(--line);color:var(--muted)}
+.message-search span{font-size:20px;line-height:1}
+.message-search input{width:100%;min-width:0;background:transparent;border:0;outline:0;color:var(--text);font-size:12px}
+.message-tabs{display:flex;gap:7px;padding:0 15px 12px;border-bottom:1px solid var(--line)}
+.message-tabs button{padding:7px 12px;border-radius:9px;background:transparent;color:var(--muted);font-size:11px;font-weight:700}
+.message-tabs button.active{background:rgba(66,217,245,.12);color:#a9efff}
+.conversation-list{flex:1;overflow:auto;padding:10px}
+.inbox-empty{height:100%;min-height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;color:var(--muted)}
+.inbox-empty-icon,.thread-icon{width:52px;height:52px;border-radius:17px;display:grid;place-items:center;background:rgba(66,217,245,.1);color:var(--cyan);font-size:23px;margin-bottom:13px}
+.inbox-empty b{font-size:13px;color:#dceaf1}
+.inbox-empty span{max-width:205px;font-size:11px;line-height:1.5;margin-top:6px}
+.message-thread{display:grid;place-items:center;min-width:0;background:radial-gradient(ellipse at 50% 40%,rgba(37,91,113,.13),transparent 55%)}
+.thread-placeholder{display:flex;flex-direction:column;align-items:center;text-align:center;padding:25px}
+.thread-placeholder h3{font:700 17px Manrope;margin:0 0 7px}
+.thread-placeholder p{max-width:280px;color:var(--muted);font-size:12px;line-height:1.6;margin:0 0 17px}
+.profile-cover{height:150px;border-radius:20px 20px 0 0;background:linear-gradient(115deg,#103849,#142b48 55%,#17213a);border:1px solid var(--line);position:relative;overflow:hidden}
+.profile-cover:after{content:"";position:absolute;width:340px;height:340px;border:1px solid #8cecff22;border-radius:50%;right:5%;top:-220px;box-shadow:0 0 0 35px #8cecff08,0 0 0 75px #8cecff05}
+.profile-summary{display:flex;align-items:center;gap:16px;padding:0 22px 18px;margin-top:-38px;position:relative}
+.profile-avatar{width:86px;height:86px;border:4px solid var(--bg);flex:none}
+.profile-identity{flex:1;min-width:0;padding-top:37px}
+.profile-identity h2{font:800 21px Manrope;margin:0 0 3px}
+.profile-identity p{font-size:12px;color:var(--muted);margin:0 0 6px}
+.profile-identity span{font-size:12px;color:#b6c7d1}
+.profile-summary #editProfile{margin-top:36px}
+.profile-stats{display:flex;gap:40px;padding:0 24px 20px;border-bottom:1px solid var(--line)}
+.profile-stats div{display:grid;gap:3px}
+.profile-stats b{font:800 16px Manrope}
+.profile-stats span{font-size:11px;color:var(--muted)}
+.profile-post-heading{display:flex;align-items:center;justify-content:space-between;padding:20px 2px 13px}
+.profile-post-heading h3{font:700 15px Manrope;margin:0}
+.profile-post-heading span{font-size:11px;color:var(--muted)}
+.profile-post-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.profile-post-tile{aspect-ratio:1;overflow:hidden;border-radius:13px;background:#101c26;border:1px solid var(--line)}
+.profile-post-tile img,.profile-post-tile video{width:100%;height:100%;object-fit:cover;display:block}
+.profile-text-post{height:100%;padding:13px;display:grid;place-items:center;text-align:center;font-size:12px;line-height:1.5;color:#d9edf5;background:linear-gradient(145deg,#102a37,#17233a);overflow:hidden}
+.profile-post-empty{grid-column:1/-1;padding:38px 15px;text-align:center;border:1px dashed #29404d;border-radius:15px;color:var(--muted);font-size:12px}
+.create-modal{width:min(560px,100%);padding:20px}
+.create-modal .modal-head{margin-bottom:13px}
+.create-modal .field{margin:12px 0 8px}
+.create-modal .field label{display:none}
+.create-modal .creator-caption textarea{min-height:74px;background:rgba(4,12,18,.75);border-color:rgba(205,235,255,.15)}
+.create-modal .creator-tools{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:11px}
+.create-modal .creator-tool{padding:10px 7px;border-radius:12px}
+.create-modal .media-stage{min-height:190px;max-height:38vh;border-style:solid;border-color:rgba(205,235,255,.12)}
+.create-modal .media-empty{gap:5px;padding:24px 12px}
+.create-modal .media-empty small{display:none}
+.create-modal .creator-footer{margin:6px 0 10px}
+.create-modal .modal-submit{margin-top:3px}
+@media(max-width:760px){
+ .messages-shell{grid-template-columns:1fr;height:calc(100dvh - 190px);min-height:430px}
+ .message-thread{display:none}
+ .messages-inbox{border-right:0}
+ .profile-cover{height:115px}
+ .profile-summary{gap:11px;padding:0 13px 16px}
+ .profile-avatar{width:72px;height:72px}
+ .profile-identity{padding-top:34px}
+ .profile-identity h2{font-size:17px}
+ .profile-identity span{font-size:10px}
+ .profile-summary #editProfile{margin-top:32px;padding:8px 10px;font-size:10px}
+ .profile-stats{gap:28px;padding:0 15px 17px}
+ .profile-post-grid{gap:6px}
+}
+@media(max-width:420px){.profile-summary{flex-wrap:wrap}.profile-summary #editProfile{margin-left:auto}.profile-identity{min-width:calc(100% - 95px)}.profile-post-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -194,9 +268,29 @@ body{background:radial-gradient(ellipse at 48% -20%,rgba(49,157,190,.22),transpa
 </section>
 <section class="page" id="page-explore"><h2 class="page-title">Explore</h2><p class="page-sub">Find something new. Find your people.</p><div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input placeholder="Search people, tags, and posts…"></div><div class="explore-grid" id="exploreGrid"></div></section>
 <section class="page" id="page-reels"><div class="clips-heading"><div><span class="eyebrow">THE VIDEO STREAM</span><h2 class="page-title">Loop</h2><p class="page-sub">Swipe or scroll. The next clip is already waiting.</p></div><span class="live-pill"><i></i> FOR YOU</span></div><div class="video-feed" id="videoFeed" aria-label="Vertical video feed"></div></section>
-<section class="page" id="page-messages"><h2 class="page-title">Messages</h2><p class="page-sub">Your conversations, all in one place.</p><div class="empty-state"><div style="font-size:34px">✉</div><h2>Your inbox is ready</h2><p>When messaging is connected to your McCrack account, your chats and conversations will show up here.</p><button class="pill-btn primary" data-go="home">Back to feed</button></div></section>
+<section class="page" id="page-messages">
+<div class="messages-shell">
+  <aside class="messages-inbox">
+    <div class="messages-heading"><div><h2>Messages</h2><span>Inbox</span></div><button class="icon-btn" id="newMessageBtn" aria-label="New message">＋</button></div>
+    <label class="message-search"><span>⌕</span><input id="messageSearch" placeholder="Search messages" autocomplete="off"></label>
+    <div class="message-tabs"><button class="active" data-message-filter="all">All</button><button data-message-filter="unread">Unread</button></div>
+    <div class="conversation-list" id="conversationList"><div class="inbox-empty"><div class="inbox-empty-icon">✉</div><b>Your inbox is empty</b><span>Conversations will show up here when you start chatting.</span></div></div>
+  </aside>
+  <section class="message-thread" id="messageThread"><div class="thread-placeholder"><div class="thread-icon">↗</div><h3>Your conversations</h3><p>Choose a chat to see messages, or start a new conversation.</p><button class="pill-btn primary" id="startConversationBtn">New message</button></div></section>
+</div>
+</section>
 <section class="page" id="page-notifications"><h2 class="page-title">Notifications</h2><p class="page-sub">The latest activity around your account.</p><div class="empty-state"><div style="font-size:34px">♧</div><h2>You're all caught up</h2><p>Likes, comments, follows, and other updates will appear here.</p></div></section>
-<section class="page" id="page-profile"><h2 class="page-title">Your profile</h2><p class="page-sub">Your corner of McCrack Loop.</p><div class="right-card" style="text-align:center;padding:28px"><img class="avatar" style="width:82px;height:82px" src="https://i.pravatar.cc/100?img=12"><h2 style="font:800 20px Manrope;margin:12px 0 3px">Your Name</h2><p style="font-size:12px;color:var(--muted);margin:0">@yourloop</p><p style="font-size:13px;color:#b6c7d1">Making moments. Finding my people.</p><div style="display:flex;justify-content:center;gap:35px;margin:20px"><span><b>0</b><small style="display:block;color:var(--muted)">Posts</small></span><span><b>0</b><small style="display:block;color:var(--muted)">Followers</small></span><span><b>0</b><small style="display:block;color:var(--muted)">Following</small></span></div><button class="pill-btn primary" id="editProfile">Edit profile</button></div></section>
+<section class="page" id="page-profile">
+<div class="profile-cover"></div>
+<div class="profile-summary">
+  <img class="avatar profile-avatar" src="https://i.pravatar.cc/100?img=12" alt="Profile photo">
+  <div class="profile-identity"><h2>Your Name</h2><p>@yourloop</p><span>Making moments. Finding my people.</span></div>
+  <button class="pill-btn" id="editProfile">Edit profile</button>
+</div>
+<div class="profile-stats"><div><b id="profilePostCount">0</b><span>Posts</span></div><div><b>0</b><span>Followers</span></div><div><b>0</b><span>Following</span></div></div>
+<div class="profile-post-heading"><h3>Posts</h3><span>Your shared moments</span></div>
+<div class="profile-post-grid" id="profilePosts"><div class="profile-post-empty">Your posts will appear here.</div></div>
+</section>
 </main>
 
 </div>
@@ -292,13 +386,13 @@ async function finishLoopSignIn(){
   const avatar=loopProfile.avatar_url||"https://i.pravatar.cc/100?img=12";
   document.querySelector(".mini-profile .avatar").src=avatar;
   const profileCard=document.querySelector("#page-profile .right-card");
-  if(profileCard){profileCard.querySelector("img").src=avatar;profileCard.querySelector("h2").textContent=loopProfile.display_name||"Your profile";profileCard.querySelector("p").textContent="@"+loopProfile.username;}
+  if(profileCard){profileCard.querySelector("img").src=avatar;profileCard.querySelector("h2").textContent=loopProfile.display_name||"Your profile";profileCard.querySelector("p").textContent="@"+loopProfile.username;}\n  const profileIdentity=document.querySelector("#page-profile .profile-identity");if(profileIdentity){profileIdentity.querySelector("h2").textContent=loopProfile.display_name||"Your profile";profileIdentity.querySelector("p").textContent="@"+loopProfile.username;profileIdentity.querySelector("span").textContent=loopProfile.bio||"";}const profileAvatar=document.querySelector("#page-profile .profile-avatar");if(profileAvatar)profileAvatar.src=avatar;
   await loadLoopFeed();
 }
 async function loadLoopFeed(){
   const result=await loopApi("feed");
-  people.splice(0,people.length,...(result.posts||[]).map(p=>({id:p.id,remote:true,name:p.profiles?.display_name||"McCrack user",handle:"@"+(p.profiles?.username||"user"),avatar:p.profiles?.avatar_url||"https://i.pravatar.cc/100?img=12",time:new Date(p.created_at).toLocaleString(),text:p.body||"",image:p.media_type==="image"?p.media_url:"",video:p.media_type==="video"?p.media_url:"",tag:p.media_type==="text"?"": "Shared media",likeCount:p.loop_post_likes?.[0]?.count||0})));
-  loopRemotePosts=true;renderFeed();
+  people.splice(0,people.length,...(result.posts||[]).map(p=>({id:p.id,remote:true,name:p.profiles?.display_name||"McCrack user",handle:"@"+(p.profiles?.username||"user"),avatar:p.profiles?.avatar_url||"https://i.pravatar.cc/100?img=12",time:new Date(p.created_at).toLocaleString(),authorId:p.author_id,text:p.body||"",image:p.media_type==="image"?p.media_url:"",video:p.media_type==="video"?p.media_url:"",tag:p.media_type==="text"?"": "Shared media",likeCount:p.loop_post_likes?.[0]?.count||0})));
+  loopRemotePosts=true;renderFeed();renderProfilePosts();
   if(!people.length)feed.innerHTML='<div class="empty-state"><h2>Your Loop starts here</h2><p>There are no public posts yet. Share the first one.</p></div>';
 }
 authClient.auth.onAuthStateChange((_event,session)=>{
@@ -315,6 +409,13 @@ const storyPeople=[['Your story','',true],['Taylor','https://i.pravatar.cc/100?i
 const feed=document.getElementById('feed');
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function renderFeed(){feed.innerHTML=people.map((p,i)=>'<article class="post" data-post-id="'+esc(p.id||"")+'"><div class="post-head"><img class="avatar" src="'+esc(p.avatar)+'"><div class="post-user"><b>'+esc(p.name)+'</b><small>'+esc(p.handle)+' · '+esc(p.time)+'</small></div><button class="more" aria-label="More">···</button></div>'+(p.image||p.video?'<div class="post-media">'+(p.video?'<video src="'+esc(p.video)+'" controls playsinline preload="metadata"></video>':'<img src="'+esc(p.image)+'" alt="'+esc(p.tag)+'">')+'<span class="media-label">'+esc(p.tag)+'</span></div>':'')+'<div class="post-body"><div class="post-actions"><button class="action like" aria-label="Like"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg><span class="count">'+(p.remote?(p.likeCount||0):24+i*13)+'</span></button><button class="action comment"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9.8 9.8 0 0 1-4-.8L3 21l1.8-4.4A8.3 8.3 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.5 8.5 0 0 1 9 8.5Z"/></svg><span>Comment</span></button><button class="action share"><svg viewBox="0 0 24 24"><path d="m12 19 9 2-2-9M3 12l9-9 9 9M12 3v16"/></svg></button><button class="action save"><svg viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4-6 4z"/></svg></button></div><div class="caption"><b>'+esc(p.handle)+'</b> '+esc(p.text)+'</div><a class="comments-link" href="#">View comments</a></div></article>').join('')}
+function renderProfilePosts(){
+ const target=document.getElementById("profilePosts");if(!target)return;
+ const own=people.filter(p=>p.remote&&loopSession&&p.authorId===loopSession.user.id);
+ const count=document.getElementById("profilePostCount");if(count)count.textContent=own.length;
+ target.innerHTML=own.length?own.map(p=>'<article class="profile-post-tile">'+(p.image?'<img src="'+esc(p.image)+'" alt="Your post">':p.video?'<video src="'+esc(p.video)+'" muted playsinline></video>':'<div class="profile-text-post">'+esc(p.text)+'</div>')+'</article>').join(''):'<div class="profile-post-empty">You haven’t shared anything yet.</div>';
+}
+
 renderFeed();
 document.getElementById('stories').innerHTML=storyPeople.map((s,i)=>i===0?'<div class="story add" id="addStory"><div class="story-ring">＋</div><small>Your story</small></div>':'<div class="story"><div class="story-ring"><img src="'+s[1]+'"></div><small>'+s[0]+'</small></div>').join('');
 const clips=['photo-1519608487953-e999c86e7455','photo-1500530855697-b586d89ba3ee','photo-1470252649378-9c29740c9fa8','photo-1500534623283-312a4e6b7f16','photo-1470770841072-f978cf4d019e','photo-1497366754035-f200968a6e72'];
