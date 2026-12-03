@@ -227,6 +227,35 @@ body{background:radial-gradient(ellipse at 48% -20%,rgba(49,157,190,.22),transpa
  .profile-post-grid{gap:6px}
 }
 @media(max-width:420px){.profile-summary{flex-wrap:wrap}.profile-summary #editProfile{margin-left:auto}.profile-identity{min-width:calc(100% - 95px)}.profile-post-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Full-page app sections: remove nested-window framing from primary pages. */
+.app{max-width:none;width:100%;grid-template-columns:218px minmax(0,1fr);gap:30px}
+.main{max-width:none;width:100%;margin:0;padding:30px 0 76px}
+.main.subpage{padding-top:26px}
+.main.subpage .page{width:100%;min-height:calc(100vh - 120px)}
+#page-messages .messages-shell{height:calc(100vh - 112px);min-height:580px;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible;grid-template-columns:minmax(280px,360px) minmax(0,1fr);gap:0}
+#page-messages .messages-inbox{background:transparent;border-right:1px solid var(--line)}
+#page-messages .message-thread{background:transparent}
+#page-reels .clips-heading{margin-bottom:14px}
+#page-reels .video-feed{height:calc(100vh - 165px);min-height:620px;border:0;border-radius:0;box-shadow:none;background:transparent}
+#page-reels .video-card{border-radius:0}
+#page-profile .profile-cover{height:190px;border-radius:0;border-left:0;border-right:0}
+#page-profile .profile-summary{padding-left:0;padding-right:0}
+#page-profile .profile-stats{padding-left:0;padding-right:0}
+#page-profile .profile-post-heading{padding-left:0;padding-right:0}
+#page-profile .profile-post-grid{gap:12px}
+#page-explore .search{max-width:none}
+@media(max-width:1100px){.app{grid-template-columns:196px minmax(0,1fr);gap:24px}.main{max-width:none}}
+@media(max-width:760px){
+ .main{padding:20px 0 94px}
+ .main.subpage .page{min-height:calc(100dvh - 120px)}
+ #page-messages .messages-shell{height:calc(100dvh - 150px);min-height:480px;border:0;border-radius:0;grid-template-columns:1fr}
+ #page-messages .message-thread{display:none}
+ #page-messages .messages-inbox{border:0}
+ #page-reels .video-feed{height:calc(100dvh - 175px);min-height:440px;margin:0;border-radius:0}
+ #page-profile .profile-cover{height:135px}
+ #page-profile .profile-summary{padding-left:0;padding-right:0}
+}
 </style>
 </head>
 <body>
