@@ -436,6 +436,10 @@ document.getElementById('addStory').onclick=()=>toast('Story creation is coming 
 document.getElementById('editProfile').onclick=()=>toast('Profile editing will be connected in a later pass.');
 document.querySelectorAll('.search input').forEach(input=>input.addEventListener('keydown',e=>{if(e.key==='Enter'){go('explore');toast('Search will be connected to real posts and people soon.')}}));
 window.loopToast=toast;
+document.getElementById("newMessageBtn")?.addEventListener("click",()=>toast("Starting conversations will be enabled when messaging is connected."));
+document.getElementById("startConversationBtn")?.addEventListener("click",()=>toast("Starting conversations will be enabled when messaging is connected."));
+document.querySelectorAll("[data-message-filter]").forEach(button=>button.addEventListener("click",()=>{document.querySelectorAll("[data-message-filter]").forEach(x=>x.classList.toggle("active",x===button));}));
+
 const logoutButton=document.createElement("button");logoutButton.className="pill-btn";logoutButton.textContent="Sign out";logoutButton.style.marginTop="14px";document.querySelector("#page-profile .right-card")?.appendChild(logoutButton);logoutButton.addEventListener("click",async()=>{await authClient.auth.signOut();toast("Signed out.");});
 
 /* Loop Clips: independent vertical snap-scrolling video stream */
@@ -482,7 +486,7 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
  document.getElementById('stopCamera').onclick=()=>{if(recorder?.state==='recording')recorder.stop();stopStream();if(!media)resetPreview()};
  document.getElementById('closeModal').addEventListener('click',stopStream);modal.addEventListener('click',e=>{if(e.target===modal)stopStream()});
  const originalPublish=document.getElementById('publishPost').onclick;
- document.getElementById('publishPost').onclick=()=>{const caption=document.getElementById('postText').value.trim();if(!caption&&!media){setStatus('Add a caption or media first.');return}if(!media){originalPublish();return}const url=URL.createObjectURL(media),isVideo=media.type.startsWith('video/');people.unshift({name:'Your Name',handle:'@yourloop',avatar:'https://i.pravatar.cc/100?img=12',time:'Just now',text:caption,image:isVideo?'':url,video:isVideo?url:'',tag:isVideo?'Your video':'Your photo'});renderFeed();document.getElementById('postText').value='';media=null;fileInput.value='';videoInput.value='';stopStream();resetPreview();setStatus('No media selected');modal.classList.remove('open');go('home');toast('Added to the demo feed. Connect Supabase to publish for real.')};
+ document.getElementById('publishPost').onclick=()=>{const caption=document.getElementById('postText').value.trim();if(!caption&&!media){setStatus('Add a caption or media first.');return}if(media){setStatus('Photo and video publishing is not connected yet. Text posts are ready.');toast('Media posting is not available yet.');return}originalPublish()}
  window.addEventListener('beforeunload',stopStream);
 })();</script>
 </body></html>
