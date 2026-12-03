@@ -20,6 +20,24 @@ create index if not exists loop_posts_created_idx on public.loop_posts(created_a
 create index if not exists loop_posts_author_idx on public.loop_posts(author_id,created_at desc);
 alter table public.loop_posts enable row level security;
 grant select,insert,update,delete on public.loop_posts to authenticated;
+create table if not exists public.loop_follows (
+  follower_id uuid not null references public.profiles(id) on delete cascade,
+  following_id uuid not null references public.profiles(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key(follower_id,following_id),
+  constraint loop_follows_no_self check (follower_id<>following_id)
+);
+create index if not exists loop_follows_following_idx on public.loop_follows(following_id);
+alter table public.loop_follows enable row level security;
+grant select,insert,delete on public.loop_follows to authenticated;
+drop policy if exists "Loop follows readable by signed in users" on public.loop_follows;
+create policy "Loop follows readable by signed in users" on public.loop_follows for select to authenticated using (true);
+drop policy if exists "Loop users follow as themselves" on public.loop_follows;
+create policy "Loop users follow as themselves" on public.loop_follows for insert to authenticated with check (follower_id=auth.uid());
+drop policy if exists "Loop users unfollow as themselves" on public.loop_follows;
+create policy "Loop users unfollow as themselves" on public.loop_follows for delete to authenticated using (follower_id=auth.uid());
+
+
 drop policy if exists "Loop posts readable by audience" on public.loop_posts;
 create policy "Loop posts readable by audience" on public.loop_posts for select to authenticated
 using (
@@ -37,23 +55,6 @@ using (author_id=auth.uid()) with check (author_id=auth.uid());
 drop policy if exists "Loop authors delete own posts" on public.loop_posts;
 create policy "Loop authors delete own posts" on public.loop_posts for delete to authenticated
 using (author_id=auth.uid());
-
-create table if not exists public.loop_follows (
-  follower_id uuid not null references public.profiles(id) on delete cascade,
-  following_id uuid not null references public.profiles(id) on delete cascade,
-  created_at timestamptz not null default now(),
-  primary key(follower_id,following_id),
-  constraint loop_follows_no_self check (follower_id<>following_id)
-);
-create index if not exists loop_follows_following_idx on public.loop_follows(following_id);
-alter table public.loop_follows enable row level security;
-grant select,insert,delete on public.loop_follows to authenticated;
-drop policy if exists "Loop follows readable by signed in users" on public.loop_follows;
-create policy "Loop follows readable by signed in users" on public.loop_follows for select to authenticated using (true);
-drop policy if exists "Loop users follow as themselves" on public.loop_follows;
-create policy "Loop users follow as themselves" on public.loop_follows for insert to authenticated with check (follower_id=auth.uid());
-drop policy if exists "Loop users unfollow as themselves" on public.loop_follows;
-create policy "Loop users unfollow as themselves" on public.loop_follows for delete to authenticated using (follower_id=auth.uid());
 
 create table if not exists public.loop_post_likes (
   post_id uuid not null references public.loop_posts(id) on delete cascade,
