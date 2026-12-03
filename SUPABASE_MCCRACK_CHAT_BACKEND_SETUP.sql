@@ -1,0 +1,180 @@
+-- McCrackLOOP tables for the EXISTING McCrack Chat Supabase project.
+-- This script is additive: it does not alter or delete McCrack Chat tables,
+-- Auth settings, profiles, friend requests, conversations, or messages.
+-- Run once in the McCrack Chat project's Supabase SQL Editor.
+
+create table if not exists public.loop_posts (
+  id uuid primary key default gen_random_uuid(),
+  author_id uuid not null references public.profiles(id) on delete cascade,
+  body text not null default '',
+  media_url text,
+  media_type text not null default 'text' check (media_type in ('text','image','video')),
+  thumbnail_url text,
+  visibility text not null default 'public' check (visibility in ('public','followers')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint loop_posts_body_length check (char_length(body) <= 5000),
+  constraint loop_posts_has_content check (char_length(trim(body)) > 0 or media_url is not null)
+);
+create index if not exists loop_posts_created_idx on public.loop_posts(created_at desc);
+create index if not exists loop_posts_author_idx on public.loop_posts(author_id,created_at desc);
+alter table public.loop_posts enable row level security;
+grant select,insert,update,delete on public.loop_posts to authenticated;
+drop policy if exists "Loop posts readable by audience" on public.loop_posts;
+create policy "Loop posts readable by audience" on public.loop_posts for select to authenticated
+using (
+  visibility='public' or author_id=auth.uid() or exists (
+    select 1 from public.loop_follows f
+    where f.follower_id=auth.uid() and f.following_id=author_id
+  )
+);
+drop policy if exists "Loop users create own posts" on public.loop_posts;
+create policy "Loop users create own posts" on public.loop_posts for insert to authenticated
+with check (author_id=auth.uid());
+drop policy if exists "Loop authors update own posts" on public.loop_posts;
+create policy "Loop authors update own posts" on public.loop_posts for update to authenticated
+using (author_id=auth.uid()) with check (author_id=auth.uid());
+drop policy if exists "Loop authors delete own posts" on public.loop_posts;
+create policy "Loop authors delete own posts" on public.loop_posts for delete to authenticated
+using (author_id=auth.uid());
+
+create table if not exists public.loop_follows (
+  follower_id uuid not null references public.profiles(id) on delete cascade,
+  following_id uuid not null references public.profiles(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key(follower_id,following_id),
+  constraint loop_follows_no_self check (follower_id<>following_id)
+);
+create index if not exists loop_follows_following_idx on public.loop_follows(following_id);
+alter table public.loop_follows enable row level security;
+grant select,insert,delete on public.loop_follows to authenticated;
+drop policy if exists "Loop follows readable by signed in users" on public.loop_follows;
+create policy "Loop follows readable by signed in users" on public.loop_follows for select to authenticated using (true);
+drop policy if exists "Loop users follow as themselves" on public.loop_follows;
+create policy "Loop users follow as themselves" on public.loop_follows for insert to authenticated with check (follower_id=auth.uid());
+drop policy if exists "Loop users unfollow as themselves" on public.loop_follows;
+create policy "Loop users unfollow as themselves" on public.loop_follows for delete to authenticated using (follower_id=auth.uid());
+
+create table if not exists public.loop_post_likes (
+  post_id uuid not null references public.loop_posts(id) on delete cascade,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key(post_id,user_id)
+);
+create index if not exists loop_post_likes_user_idx on public.loop_post_likes(user_id,created_at desc);
+alter table public.loop_post_likes enable row level security;
+grant select,insert,delete on public.loop_post_likes to authenticated;
+drop policy if exists "Loop likes readable by signed in users" on public.loop_post_likes;
+create policy "Loop likes readable by signed in users" on public.loop_post_likes for select to authenticated using (true);
+drop policy if exists "Loop users like as themselves" on public.loop_post_likes;
+create policy "Loop users like as themselves" on public.loop_post_likes for insert to authenticated
+with check (user_id=auth.uid() and exists (select 1 from public.loop_posts p where p.id=post_id));
+drop policy if exists "Loop users remove own likes" on public.loop_post_likes;
+create policy "Loop users remove own likes" on public.loop_post_likes for delete to authenticated using (user_id=auth.uid());
+
+create table if not exists public.loop_post_comments (
+  id uuid primary key default gen_random_uuid(),
+  post_id uuid not null references public.loop_posts(id) on delete cascade,
+  author_id uuid not null references public.profiles(id) on delete cascade,
+  body text not null check (char_length(trim(body)) between 1 and 2000),
+  created_at timestamptz not null default now()
+);
+create index if not exists loop_post_comments_post_idx on public.loop_post_comments(post_id,created_at);
+alter table public.loop_post_comments enable row level security;
+grant select,insert,delete on public.loop_post_comments to authenticated;
+drop policy if exists "Loop comments readable with post" on public.loop_post_comments;
+create policy "Loop comments readable with post" on public.loop_post_comments for select to authenticated
+using (exists (select 1 from public.loop_posts p where p.id=post_id));
+drop policy if exists "Loop users create own comments" on public.loop_post_comments;
+create policy "Loop users create own comments" on public.loop_post_comments for insert to authenticated
+with check (author_id=auth.uid() and exists (select 1 from public.loop_posts p where p.id=post_id));
+drop policy if exists "Loop users delete own comments" on public.loop_post_comments;
+create policy "Loop users delete own comments" on public.loop_post_comments for delete to authenticated
+using (author_id=auth.uid() or exists (select 1 from public.loop_posts p where p.id=post_id and p.author_id=auth.uid()));
+
+create table if not exists public.loop_saved_posts (
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  post_id uuid not null references public.loop_posts(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key(user_id,post_id)
+);
+alter table public.loop_saved_posts enable row level security;
+grant select,insert,delete on public.loop_saved_posts to authenticated;
+drop policy if exists "Loop users manage own saved posts" on public.loop_saved_posts;
+create policy "Loop users manage own saved posts" on public.loop_saved_posts for all to authenticated
+using (user_id=auth.uid()) with check (user_id=auth.uid());
+
+create table if not exists public.loop_stories (
+  id uuid primary key default gen_random_uuid(),
+  author_id uuid not null references public.profiles(id) on delete cascade,
+  media_url text not null,
+  media_type text not null check (media_type in ('image','video')),
+  caption text not null default '',
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null default (now()+interval '24 hours')
+);
+create index if not exists loop_stories_expiry_idx on public.loop_stories(expires_at desc);
+alter table public.loop_stories enable row level security;
+grant select,insert,delete on public.loop_stories to authenticated;
+drop policy if exists "Loop active stories readable" on public.loop_stories;
+create policy "Loop active stories readable" on public.loop_stories for select to authenticated using (expires_at>now());
+drop policy if exists "Loop users create own stories" on public.loop_stories;
+create policy "Loop users create own stories" on public.loop_stories for insert to authenticated with check (author_id=auth.uid());
+drop policy if exists "Loop users delete own stories" on public.loop_stories;
+create policy "Loop users delete own stories" on public.loop_stories for delete to authenticated using (author_id=auth.uid());
+
+create table if not exists public.loop_story_views (
+  story_id uuid not null references public.loop_stories(id) on delete cascade,
+  viewer_id uuid not null references public.profiles(id) on delete cascade,
+  viewed_at timestamptz not null default now(),
+  primary key(story_id,viewer_id)
+);
+alter table public.loop_story_views enable row level security;
+grant select,insert on public.loop_story_views to authenticated;
+drop policy if exists "Loop story owners and viewers read views" on public.loop_story_views;
+create policy "Loop story owners and viewers read views" on public.loop_story_views for select to authenticated
+using (viewer_id=auth.uid() or exists (select 1 from public.loop_stories s where s.id=story_id and s.author_id=auth.uid()));
+drop policy if exists "Loop users record own story views" on public.loop_story_views;
+create policy "Loop users record own story views" on public.loop_story_views for insert to authenticated
+with check (viewer_id=auth.uid());
+
+create table if not exists public.loop_notifications (
+  id uuid primary key default gen_random_uuid(),
+  recipient_id uuid not null references public.profiles(id) on delete cascade,
+  actor_id uuid references public.profiles(id) on delete set null,
+  kind text not null check (kind in ('like','comment','follow','mention','story_reply')),
+  post_id uuid references public.loop_posts(id) on delete cascade,
+  comment_id uuid references public.loop_post_comments(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  read_at timestamptz
+);
+create index if not exists loop_notifications_recipient_idx on public.loop_notifications(recipient_id,created_at desc);
+alter table public.loop_notifications enable row level security;
+grant select,update on public.loop_notifications to authenticated;
+drop policy if exists "Loop users read own notifications" on public.loop_notifications;
+create policy "Loop users read own notifications" on public.loop_notifications for select to authenticated using (recipient_id=auth.uid());
+drop policy if exists "Loop users update own notifications" on public.loop_notifications;
+create policy "Loop users update own notifications" on public.loop_notifications for update to authenticated
+using (recipient_id=auth.uid()) with check (recipient_id=auth.uid());
+
+-- Separate media bucket; existing McCrack Chat storage buckets and policies are untouched.
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+values ('loop-media','loop-media',true,104857600,
+  array['image/jpeg','image/png','image/webp','image/gif','image/avif','video/mp4','video/webm','video/quicktime'])
+on conflict (id) do nothing;
+drop policy if exists "Loop media is publicly readable" on storage.objects;
+create policy "Loop media is publicly readable" on storage.objects for select
+using (bucket_id='loop-media');
+drop policy if exists "Loop users upload own Loop media" on storage.objects;
+create policy "Loop users upload own Loop media" on storage.objects for insert to authenticated
+with check (bucket_id='loop-media' and (storage.foldername(name))[1]=auth.uid()::text);
+drop policy if exists "Loop users update own Loop media" on storage.objects;
+create policy "Loop users update own Loop media" on storage.objects for update to authenticated
+using (bucket_id='loop-media' and (storage.foldername(name))[1]=auth.uid()::text)
+with check (bucket_id='loop-media' and (storage.foldername(name))[1]=auth.uid()::text);
+drop policy if exists "Loop users delete own Loop media" on storage.objects;
+create policy "Loop users delete own Loop media" on storage.objects for delete to authenticated
+using (bucket_id='loop-media' and (storage.foldername(name))[1]=auth.uid()::text);
+
+-- Realtime can be enabled later in Database -> Publications if desired.
+-- This setup reuses McCrack Chat's existing Auth and public.profiles table.
