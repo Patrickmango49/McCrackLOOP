@@ -71,7 +71,7 @@ for select to authenticated using (public.loop_is_conversation_member(conversati
 drop policy if exists "Loop users join conversations they create" on public.loop_conversation_members;
 create policy "Loop users join conversations they create" on public.loop_conversation_members
 for insert to authenticated with check (
-  user_id=auth.uid() or exists (
+  exists (
     select 1 from public.loop_conversations c
     where c.id=conversation_id and c.created_by=auth.uid()
   )
