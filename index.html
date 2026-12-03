@@ -207,17 +207,60 @@ body{background:radial-gradient(ellipse at 48% -20%,rgba(49,157,190,.22),transpa
 <script>
 const MCCRACK_AUTH_URL="https://agcrweayleevlkgcmqpy.supabase.co";
 const MCCRACK_AUTH_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFnY3J3ZWF5bGVldmxrZ2NtcXB5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE1MzI5ODcsImV4cCI6MjA4NzEwODk4N30.6ROZmRjDORSrfHP9yeZ_ofRHueHnq5K-C9c_jjxqBwQ";
-const LOOP_BRIDGE_URL="https://kidgdnveyccvadfinjkb.supabase.co/functions/v1/mccrack-loop-bridge";
-const LOOP_PUBLISHABLE_KEY="sb_publishable_5bNu5Hj02HhytwIvAs7zUA_bsIXZNxV";
 const authClient=window.supabase.createClient(MCCRACK_AUTH_URL,MCCRACK_AUTH_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 let loopSession=null, loopProfile=null, loopRemotePosts=false, authMode="signin";
 async function loopApi(action,payload={}){
-  if(!loopSession?.access_token) throw new Error("Please sign in with your McCrack account.");
-  const response=await fetch(LOOP_BRIDGE_URL,{method:"POST",headers:{"Content-Type":"application/json","apikey":LOOP_PUBLISHABLE_KEY,"Authorization":"Bearer "+loopSession.access_token},body:JSON.stringify({action,...payload})});
-  const raw=await response.text();
-  let result;try{result=JSON.parse(raw)}catch{result={error:raw.slice(0,220)||"The Loop server returned an unreadable response."};}
-  if(!response.ok){const stage=result.stage?" ("+result.stage+")":"";throw new Error((result.error||"Loop request failed.")+stage+" · HTTP "+response.status);}
-  return result;
+  if(!loopSession?.user?.id) throw new Error("Please sign in with your McCrack account.");
+  if(action==="profile"){
+    let {data:profile,error}=await authClient.from("profiles").select("id,username,display_name,avatar_url,bio,banner_url").eq("id",loopSession.user.id).maybeSingle();
+    if(error)throw error;
+    if(!profile){
+      const user=loopSession.user;
+      const base=String(user.user_metadata?.username||user.email?.split("@")[0]||"").toLowerCase().replace(/[^a-z0-9_.]/g,"").slice(0,24);
+      const username=base.length>=3?base:"loop_"+user.id.replaceAll("-","").slice(0,12);
+      const {data:created,error:createError}=await authClient.from("profiles").insert({
+        id:user.id,username,display_name:user.user_metadata?.display_name||user.email?.split("@")[0]||"McCrack user",
+        status:"Available to chat",bio:"",avatar_url:null,banner_url:null
+      }).select("id,username,display_name,avatar_url,bio,banner_url").single();
+      if(createError)throw createError;
+      profile=created;
+    }
+    return {user:{id:loopSession.user.id,email:loopSession.user.email},profile};
+  }
+  if(action==="feed"){
+    const {data,error}=await authClient.from("loop_posts")
+      .select("id,author_id,body,media_url,media_type,thumbnail_url,visibility,created_at,profiles(username,display_name,avatar_url),loop_post_likes(count)")
+      .eq("visibility","public").order("created_at",{ascending:false}).limit(50);
+    if(error)throw error;
+    return {posts:data||[]};
+  }
+  if(action==="create_post"){
+    const body=String(payload.body||"").trim();
+    const mediaUrl=payload.media_url||null;
+    const mediaType=["text","image","video"].includes(payload.media_type)?payload.media_type:"text";
+    const {data,error}=await authClient.from("loop_posts").insert({
+      author_id:loopSession.user.id,body,media_url:mediaUrl,media_type:mediaType,visibility:"public"
+    }).select().single();
+    if(error)throw error;
+    return {post:data};
+  }
+  if(action==="like"){
+    const {error}=await authClient.from("loop_post_likes").upsert({post_id:payload.post_id,user_id:loopSession.user.id},{onConflict:"post_id,user_id"});
+    if(error)throw error;
+    return {liked:true};
+  }
+  if(action==="unlike"){
+    const {error}=await authClient.from("loop_post_likes").delete().eq("post_id",payload.post_id).eq("user_id",loopSession.user.id);
+    if(error)throw error;
+    return {liked:false};
+  }
+  if(action==="comment"){
+    const body=String(payload.body||"").trim();
+    const {data,error}=await authClient.from("loop_post_comments").insert({post_id:payload.post_id,author_id:loopSession.user.id,body}).select().single();
+    if(error)throw error;
+    return {comment:data};
+  }
+  throw new Error("Unknown Loop action: "+action);
 }
 const authGate=document.getElementById("authGate");
 const authForm=document.getElementById("authForm");
