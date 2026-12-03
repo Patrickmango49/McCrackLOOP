@@ -235,10 +235,10 @@ body{background:radial-gradient(ellipse at 48% -20%,rgba(49,157,190,.22),transpa
   <div class="auth-panel">
     <h1 class="auth-brand">McCrack <span>Loop</span></h1>
     <p class="auth-sub">Sign in with your existing McCrack account to continue. Your Loop profile will sync from McCrack Chat.</p>
-    <form id="authForm" action="#" method="post" onsubmit="return false;">
+    <form id="authForm" action="#" method="post">
       <label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com">
       <label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="current-password" required minlength="6" placeholder="Your McCrack password">
-      <button class="auth-submit" id="authSubmit" type="submit">Sign in</button>
+      <button class="auth-submit" id="authSubmit" type="button">Sign in</button>
     </form>
     <button class="auth-switch" id="authSwitch" type="button">Need an account? Create one</button>
     <div class="auth-error" id="authError" role="status"></div>
@@ -364,9 +364,12 @@ const authSubmit=document.getElementById("authSubmit");
 const authSwitch=document.getElementById("authSwitch");
 function setAuthMode(mode){authMode=mode;authSubmit.textContent=mode==="signin"?"Sign in":"Create account";authSwitch.textContent=mode==="signin"?"Need an account? Create one":"Already have an account? Sign in";document.getElementById("authPassword").autocomplete=mode==="signin"?"current-password":"new-password";authError.textContent="";}
 authSwitch.addEventListener("click",()=>setAuthMode(authMode==="signin"?"signup":"signin"));
-authForm.addEventListener("submit",async e=>{
-  e.preventDefault();authError.textContent="";authSubmit.disabled=true;authSubmit.textContent=authMode==="signin"?"Signing in…":"Creating…";
+async function handleAuthSubmit(){
+  if(authSubmit.disabled)return;
+  authError.textContent="";
   const email=document.getElementById("authEmail").value.trim(),password=document.getElementById("authPassword").value;
+  if(!email||!password){authError.textContent="Enter your email and password.";return;}
+  authSubmit.disabled=true;authSubmit.textContent=authMode==="signin"?"Signing in…":"Creating…";
   try{
     if(authMode==="signup"){
       const {data,error}=await authClient.auth.signUp({email,password});
@@ -375,11 +378,14 @@ authForm.addEventListener("submit",async e=>{
       loopSession=data.session;
     }else{
       const {data,error}=await authClient.auth.signInWithPassword({email,password});
-      if(error)throw error;loopSession=data.session;
+      if(error)throw error;
+      loopSession=data.session;
     }
-  }catch(err){authError.textContent=err.message||"Unable to sign in.";}
+  }catch(err){authError.textContent=err.message||"Unable to sign in.";console.error("McCrackLOOP authentication failed:",err);}
   finally{authSubmit.disabled=false;authSubmit.textContent=authMode==="signin"?"Sign in":"Create account";}
-});
+}
+authSubmit.addEventListener("click",handleAuthSubmit);
+authForm.addEventListener("submit",e=>{e.preventDefault();handleAuthSubmit();});
 async function finishLoopSignIn(){
   const result=await loopApi("profile");loopProfile=result.profile;
   authGate.hidden=true;document.querySelector(".mini-profile b").textContent=loopProfile.display_name||"Your profile";
