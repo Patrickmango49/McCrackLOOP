@@ -297,7 +297,7 @@ async function finishLoopSignIn(){
 }
 async function loadLoopFeed(){
   const result=await loopApi("feed");
-  people.splice(0,people.length,...(result.posts||[]).map(p=>({id:p.id,remote:true,name:p.profiles?.display_name||"McCrack user",handle:"@"+(p.profiles?.username||"user"),avatar:p.profiles?.avatar_url||"https://i.pravatar.cc/100?img=12",time:new Date(p.created_at).toLocaleString(),text:p.body||"",image:p.media_type==="image"?p.media_url:"",video:p.media_type==="video"?p.media_url:"",tag:p.media_type==="text"?"": "Shared media"})));
+  people.splice(0,people.length,...(result.posts||[]).map(p=>({id:p.id,remote:true,name:p.profiles?.display_name||"McCrack user",handle:"@"+(p.profiles?.username||"user"),avatar:p.profiles?.avatar_url||"https://i.pravatar.cc/100?img=12",time:new Date(p.created_at).toLocaleString(),text:p.body||"",image:p.media_type==="image"?p.media_url:"",video:p.media_type==="video"?p.media_url:"",tag:p.media_type==="text"?"": "Shared media",likeCount:p.loop_post_likes?.[0]?.count||0})));
   loopRemotePosts=true;renderFeed();
   if(!people.length)feed.innerHTML='<div class="empty-state"><h2>Your Loop starts here</h2><p>There are no public posts yet. Share the first one.</p></div>';
 }
