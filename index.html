@@ -235,7 +235,7 @@ body{background:radial-gradient(ellipse at 48% -20%,rgba(49,157,190,.22),transpa
   <div class="auth-panel">
     <h1 class="auth-brand">McCrack <span>Loop</span></h1>
     <p class="auth-sub">Sign in with your existing McCrack account to continue. Your Loop profile will sync from McCrack Chat.</p>
-    <form id="authForm">
+    <form id="authForm" action="#" method="post" onsubmit="return false;">
       <label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com">
       <label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="current-password" required minlength="6" placeholder="Your McCrack password">
       <button class="auth-submit" id="authSubmit" type="submit">Sign in</button>
@@ -299,6 +299,7 @@ body{background:radial-gradient(ellipse at 48% -20%,rgba(49,157,190,.22),transpa
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+if(!window.supabase?.createClient){document.getElementById("authError").textContent="The sign-in service did not load. Refresh the page or try disabling a script-blocking extension for this site.";throw new Error("Supabase client library failed to load.");}
 const MCCRACK_AUTH_URL="https://agcrweayleevlkgcmqpy.supabase.co";
 const MCCRACK_AUTH_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFnY3J3ZWF5bGVldmxrZ2NtcXB5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE1MzI5ODcsImV4cCI6MjA4NzEwODk4N30.6ROZmRjDORSrfHP9yeZ_ofRHueHnq5K-C9c_jjxqBwQ";
 const authClient=window.supabase.createClient(MCCRACK_AUTH_URL,MCCRACK_AUTH_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
