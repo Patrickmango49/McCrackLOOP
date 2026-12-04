@@ -594,4 +594,245 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
 })();
 </script>
 
+
+<style>
+/* Working Loop inbox + story interactions */
+.stories{display:flex!important}
+#page-messages .messages-shell{display:grid;grid-template-columns:minmax(220px,.72fr) minmax(0,1.5fr);gap:14px;min-height:560px}
+#page-messages .messages-inbox,#page-messages .message-thread{min-width:0;border:1px solid var(--line);border-radius:18px;background:rgba(17,27,37,.58);overflow:hidden}
+#page-messages .messages-heading{display:flex;align-items:center;justify-content:space-between;padding:16px;border-bottom:1px solid var(--line)}
+#page-messages .messages-heading h2{margin:0;font:800 18px Manrope}
+#page-messages .messages-heading span{font-size:11px;color:var(--muted)}
+#page-messages .message-search{display:flex;gap:8px;margin:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+#page-messages .message-search input{width:100%;min-width:0;background:transparent;border:0;outline:0;color:var(--ink)}
+#page-messages .conversation-list{padding:8px;max-height:60vh;overflow:auto}
+#page-messages .loop-convo{display:flex;align-items:center;gap:10px;width:100%;padding:11px;border:0;border-radius:13px;background:transparent;color:var(--ink);text-align:left}
+#page-messages .loop-convo:hover,#page-messages .loop-convo.active{background:rgba(var(--accent-rgb),.12)}
+#page-messages .loop-convo img{width:39px;height:39px;object-fit:cover;border-radius:50%}
+#page-messages .loop-convo-copy{min-width:0;flex:1}
+#page-messages .loop-convo-copy strong,#page-messages .loop-convo-copy small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#page-messages .loop-convo-copy small{font-size:11px;color:var(--muted);margin-top:4px}
+#page-messages .thread-placeholder{height:100%;min-height:480px;display:grid;align-content:center;justify-items:center;text-align:center;padding:25px;color:var(--muted)}
+#page-messages .loop-thread{height:100%;min-height:540px;display:flex;flex-direction:column}
+#page-messages .loop-thread-head{display:flex;align-items:center;gap:10px;padding:13px 15px;border-bottom:1px solid var(--line)}
+#page-messages .loop-thread-head img{width:39px;height:39px;border-radius:50%;object-fit:cover}
+#page-messages .loop-thread-head strong{display:block;color:var(--ink)}
+#page-messages .loop-thread-head small{color:var(--muted);font-size:11px}
+#page-messages .loop-thread-body{flex:1;min-height:250px;max-height:52vh;overflow:auto;padding:15px;display:flex;flex-direction:column;gap:9px}
+#page-messages .loop-msg{max-width:82%;align-self:flex-start;padding:10px 13px;border-radius:16px 16px 16px 5px;background:var(--panel-solid);color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+#page-messages .loop-msg.mine{align-self:flex-end;background:var(--accent);color:white;border-radius:16px 16px 5px 16px}
+#page-messages .loop-msg time{display:block;font-size:9px;opacity:.7;margin-top:5px}
+#page-messages .loop-send{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+#page-messages .loop-send textarea{flex:1;min-width:0;resize:none;max-height:110px;padding:11px;border:1px solid var(--line);border-radius:13px;background:var(--app);color:var(--ink)}
+#page-messages .loop-send button{padding:0 16px;border-radius:12px;background:var(--accent);color:white;font-weight:800}
+.loop-search-results{display:grid;gap:8px;margin:10px 0 18px}
+.loop-search-person{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:13px;background:var(--panel)}
+.loop-search-person img{width:40px;height:40px;object-fit:cover;border-radius:50%}
+.loop-search-person div{flex:1;min-width:0}
+.loop-search-person strong,.loop-search-person small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.loop-search-person small{font-size:11px;color:var(--muted)}
+.loop-search-person button{padding:8px 11px;border-radius:10px;background:var(--accent);color:white;font-weight:700;font-size:11px}
+.story-viewer-content{width:min(480px,100%);max-height:92vh;overflow:auto}
+.story-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 8px}
+.story-actions button{padding:8px 11px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink)}
+.story-actions button.active{border-color:#ff7196;color:#ff7196}
+.story-reply-list{max-height:140px;overflow:auto;padding:0 8px;font-size:11px;color:var(--muted)}
+.story-reply-form{display:flex;gap:7px;padding:9px 8px 4px}
+.story-reply-form input{flex:1;min-width:0;background:var(--app);border:1px solid var(--line);border-radius:11px;padding:10px;color:var(--ink)}
+.story-reply-form button{padding:0 13px;border-radius:11px;background:var(--accent);color:white;font-weight:700}
+.story-progress{height:3px;background:#ffffff33;margin:0 6px 8px;border-radius:9px;overflow:hidden}
+.story-progress span{display:block;height:100%;background:#fff}
+@media(max-width:760px){#page-messages .messages-shell{grid-template-columns:1fr;min-height:0}#page-messages .messages-inbox{max-height:270px}#page-messages .conversation-list{max-height:160px;display:flex;overflow:auto}#page-messages .loop-convo{min-width:185px}#page-messages .message-thread{min-height:430px}#page-messages .loop-thread{min-height:430px}#page-messages .loop-thread-body{max-height:38vh}}
+</style>
+<script>
+(()=> {
+  const $=(id)=>document.getElementById(id);
+  const currentId=()=>loopSession?.user?.id||null;
+  const profileFields="id,username,display_name,avatar_url,bio,banner_url";
+  const safeText=(v)=>String(v??"");
+  const toastError=(e)=>toast(e?.message||"Something went wrong. Please try again.");
+  const initials=(p)=>safeText(p?.display_name||p?.username||"M").slice(0,1).toUpperCase();
+  const avatar=(p)=>p?.avatar_url||"";
+  const storyState={groups:[],groupIndex:0,storyIndex:0,current:null};
+  function groupStories(rows){
+    const map=new Map();
+    for(const st of rows){if(!map.has(st.author_id))map.set(st.author_id,{author_id:st.author_id,profile:st.profiles||{},stories:[]});map.get(st.author_id).stories.push(st);}
+    return [...map.values()].sort((a,b)=>new Date(b.stories[0].created_at)-new Date(a.stories[0].created_at));
+  }
+  function renderGroupedStories(rows){
+    const rail=$("stories");if(!rail)return;
+    const groups=groupStories(rows);
+    rail.innerHTML='<button class="story add" id="loopAddStory"><div class="story-ring">＋</div><small>Your story</small></button>'+groups.map((g,i)=>'<button class="story" type="button" data-story-group="'+i+'"><div class="story-ring"><img src="'+esc(avatar(g.profile))+'" alt=""></div><small>'+esc(g.profile.display_name||g.profile.username||"Member")+(g.stories.length>1?' · '+g.stories.length:'')+'</small></button>').join("");
+    $("loopAddStory")?.addEventListener("click",()=>window.openLoopStory?.());
+    rail.querySelectorAll("[data-story-group]").forEach(b=>b.addEventListener("click",()=>openStoryAt(Number(b.dataset.storyGroup),0)));
+  }
+  async function loadStories(){
+    if(!currentId()){renderGroupedStories([]);return;}
+    const {data,error}=await authClient.from("loop_stories")
+      .select("id,author_id,media_url,media_type,caption,expires_at,created_at,profiles!loop_stories_author_id_fkey(username,display_name,avatar_url)")
+      .gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(100);
+    if(error){console.warn("Stories:",error.message);return;}
+    storyState.groups=groupStories(data||[]);renderGroupedStories(data||[]);
+  }
+  async function renderStoryDetails(){
+    const st=storyState.current;if(!st)return;
+    const root=$("loopStoryViewer");if(!root)return;
+    const media=root.querySelector("#loopStoryMedia");
+    media.innerHTML=st.media_type==="video"?'<video src="'+esc(st.media_url)+'" controls autoplay playsinline style="display:block;width:100%;max-height:62vh;object-fit:contain"></video>':'<img src="'+esc(st.media_url)+'" alt="Story" style="display:block;width:100%;max-height:62vh;object-fit:contain">';
+    root.querySelector("#loopStoryOwner").textContent=st.profiles?.display_name||st.profiles?.username||"McCrack member";
+    root.querySelector("#loopStoryCaption").textContent=st.caption||"";
+    const group=storyState.groups[storyState.groupIndex];
+    const prog=root.querySelector("#loopStoryProgress");prog.innerHTML=group.stories.map((x,i)=>'<span style="width:'+((i<=storyState.storyIndex)?100/group.stories.length:0)+'%"></span>').join("");
+    const replies=root.querySelector("#loopStoryReplies");replies.textContent="Loading replies…";
+    const [{data:reacts,error:re}, {data:replyRows,error:rr}]=await Promise.all([
+      authClient.from("loop_story_reactions").select("user_id,reaction").eq("story_id",st.id),
+      authClient.from("loop_story_replies").select("id,author_id,body,created_at").eq("story_id",st.id).order("created_at",{ascending:true}).limit(40)
+    ]);
+    if(re)replies.textContent="Story reactions need the latest Loop SQL setup.";
+    else{
+      const mine=(reacts||[]).filter(x=>x.user_id===currentId()).map(x=>x.reaction);
+      root.querySelectorAll("[data-story-reaction]").forEach(b=>{const emoji=b.dataset.storyReaction;b.classList.toggle("active",mine.includes(emoji));const count=(reacts||[]).filter(x=>x.reaction===emoji).length;b.querySelector("small").textContent=count||"";});
+    }
+    if(rr){replies.textContent="Replies could not be loaded: "+rr.message;return;}
+    const ids=[...new Set((replyRows||[]).map(x=>x.author_id))];
+    let peopleById={};
+    if(ids.length){const {data:ps}=await authClient.from("profiles").select("id,username,display_name").in("id",ids);peopleById=Object.fromEntries((ps||[]).map(p=>[p.id,p]));}
+    replies.innerHTML=(replyRows||[]).length?(replyRows||[]).map(x=>'<div style="padding:5px 0"><b>'+esc(peopleById[x.author_id]?.display_name||peopleById[x.author_id]?.username||"Member")+'</b> '+esc(x.body)+'</div>').join(""):"No replies yet. Send the first one.";
+    if(currentId()&&st.author_id!==currentId())authClient.from("loop_story_views").upsert({story_id:st.id,viewer_id:currentId()},{onConflict:"story_id,viewer_id"}).then(()=>{}).catch(()=>{});
+  }
+  function ensureStoryViewer(){
+    let root=$("loopStoryViewer");if(root)return root;
+    root=document.createElement("div");root.id="loopStoryViewer";root.className="modal-backdrop";
+    root.innerHTML='<div class="modal story-viewer-content"><div class="story-progress" id="loopStoryProgress"></div><div class="modal-head"><b id="loopStoryOwner"></b><button class="close" id="loopStoryClose">✕</button></div><div id="loopStoryMedia" style="background:#03070a;border-radius:15px;overflow:hidden"></div><p id="loopStoryCaption" style="padding:0 8px;color:var(--ink);font-size:13px"></p><div class="story-actions"><button data-story-reaction="❤️">❤️ <small></small></button><button data-story-reaction="👍">👍 <small></small></button><button data-story-reaction="😂">😂 <small></small></button><button data-story-reaction="🔥">🔥 <small></small></button><button id="loopStoryMoreEmoji">＋ Emoji</button></div><div id="loopStoryReplies" class="story-reply-list"></div><form id="loopStoryReplyForm" class="story-reply-form"><input id="loopStoryReplyInput" maxlength="1000" placeholder="Reply to this story…" required><button>Send</button></form><div style="display:flex;justify-content:space-between;padding:10px 8px"><button id="loopStoryPrev" class="pill-btn">‹ Previous</button><button id="loopStoryNext" class="pill-btn">Next ›</button></div></div>';
+    document.body.appendChild(root);
+    root.addEventListener("click",e=>{if(e.target===root)root.classList.remove("open")});
+    $("loopStoryClose").onclick=()=>root.classList.remove("open");
+    $("loopStoryPrev").onclick=()=>moveStory(-1);$("loopStoryNext").onclick=()=>moveStory(1);
+    root.querySelectorAll("[data-story-reaction]").forEach(b=>b.onclick=()=>toggleStoryReaction(b.dataset.storyReaction));
+    $("loopStoryMoreEmoji").onclick=()=>{const e=prompt("Enter an emoji to react with");if(e?.trim())toggleStoryReaction(e.trim().slice(0,12));};
+    $("loopStoryReplyForm").onsubmit=async e=>{e.preventDefault();const body=$("loopStoryReplyInput").value.trim();if(!body||!storyState.current)return;const b=e.submitter;b.disabled=true;try{const {error}=await authClient.from("loop_story_replies").insert({story_id:storyState.current.id,author_id:currentId(),body});if(error)throw error;$("loopStoryReplyInput").value="";await renderStoryDetails();toast("Story reply sent.");}catch(err){toastError(err)}finally{b.disabled=false}};
+    return root;
+  }
+  async function openStoryAt(groupIndex,storyIndex){
+    const group=storyState.groups[groupIndex];if(!group)return;
+    storyState.groupIndex=groupIndex;storyState.storyIndex=Math.max(0,Math.min(storyIndex,group.stories.length-1));storyState.current=group.stories[storyState.storyIndex];
+    const root=ensureStoryViewer();root.classList.add("open");await renderStoryDetails();
+  }
+  function moveStory(delta){
+    const g=storyState.groups[storyState.groupIndex];if(!g)return;
+    const next=storyState.storyIndex+delta;
+    if(next>=0&&next<g.stories.length){openStoryAt(storyState.groupIndex,next);return;}
+    const nextGroup=storyState.groupIndex+(delta>0?1:-1);
+    if(nextGroup>=0&&nextGroup<storyState.groups.length)openStoryAt(nextGroup,delta>0?0:storyState.groups[nextGroup].stories.length-1);
+  }
+  async function toggleStoryReaction(reaction){
+    const st=storyState.current;if(!st||!currentId())return;
+    const q=authClient.from("loop_story_reactions");
+    const {data,error}=await q.select("story_id,user_id,reaction").eq("story_id",st.id).eq("user_id",currentId()).eq("reaction",reaction).maybeSingle();
+    if(error){toastError(error);return;}
+    const result=data?await q.delete().eq("story_id",st.id).eq("user_id",currentId()).eq("reaction",reaction):await q.insert({story_id:st.id,user_id:currentId(),reaction});
+    if(result.error){toastError(result.error);return;}await renderStoryDetails();
+  }
+  const msgPage=$("page-messages");
+  let activeConversation=null,activePerson=null,dmPoll=null,dmBusy=false;
+  function renderMessagePlaceholder(){
+    const root=$("messageThread");if(root)root.innerHTML='<div class="thread-placeholder"><div class="thread-icon">↗</div><h3>Your conversations</h3><p>Choose a chat or search for someone to start a conversation.</p><button class="pill-btn primary" id="loopStartSearch">Find people</button></div>';
+    $("loopStartSearch")?.addEventListener("click",()=>openNewMessageSearch());
+  }
+  function avatarHtml(p){return '<img src="'+esc(avatar(p))+'" alt="">';}
+  async function refreshInbox(){
+    const list=$("conversationList");if(!list||!currentId())return;
+    const {data,error}=await authClient.from("private_conversations").select("id,user_a,user_b,last_message_at").or("user_a.eq."+currentId()+",user_b.eq."+currentId()).order("last_message_at",{ascending:false}).limit(80);
+    if(error){list.innerHTML='<div class="inbox-empty">Could not load messages: '+esc(error.message)+'</div>';return;}
+    if(!data?.length){list.innerHTML='<div class="inbox-empty"><b>No messages yet</b><span>Search for someone to start a conversation.</span></div>';return;}
+    const otherIds=[...new Set(data.map(x=>x.user_a===currentId()?x.user_b:x.user_a))];
+    const {data:profiles,error:pe}=await authClient.from("profiles").select(profileFields).in("id",otherIds);
+    if(pe){list.textContent="Could not load conversation profiles: "+pe.message;return;}
+    const map=Object.fromEntries((profiles||[]).map(p=>[p.id,p]));
+    list.innerHTML=data.map(x=>{const p=map[x.user_a===currentId()?x.user_b:x.user_a]||{};return '<button class="loop-convo '+(activeConversation?.id===x.id?'active':'')+'" data-conversation="'+esc(x.id)+'" data-person="'+esc(p.id||'')+'">'+avatarHtml(p)+'<span class="loop-convo-copy"><strong>'+esc(p.display_name||p.username||"McCrack member")+'</strong><small>@'+esc(p.username||"member")+'</small></span></button>'}).join("");
+    list.querySelectorAll("[data-conversation]").forEach(b=>b.onclick=()=>openConversation(b.dataset.conversation,b.dataset.person));
+  }
+  async function openConversation(conversationId,personId){
+    const {data:p,error:pe}=await authClient.from("profiles").select(profileFields).eq("id",personId).maybeSingle();if(pe)throw pe;
+    activePerson=p;const {data:conv,error}=await authClient.from("private_conversations").select("id,user_a,user_b").eq("id",conversationId).maybeSingle();if(error)throw error;
+    activeConversation=conv;renderThreadShell();await loadThreadMessages();
+    if(dmPoll)clearInterval(dmPoll);dmPoll=setInterval(()=>loadThreadMessages().catch(()=>{}),3500);
+    await refreshInbox();
+  }
+  function renderThreadShell(){
+    const root=$("messageThread");if(!root||!activePerson)return;
+    root.innerHTML='<div class="loop-thread"><div class="loop-thread-head">'+avatarHtml(activePerson)+'<div><strong>'+esc(activePerson.display_name||activePerson.username)+'</strong><small>@'+esc(activePerson.username||"")+'</small></div><button class="icon-btn" id="loopOpenProfile" style="margin-left:auto">Profile</button></div><div class="loop-thread-body" id="loopThreadBody"></div><form class="loop-send" id="loopSendForm"><textarea id="loopSendInput" rows="1" maxlength="4000" placeholder="Write a message…"></textarea><button id="loopSendButton">Send</button></form></div>';
+    $("loopOpenProfile").onclick=()=>window.openLoopMemberProfile?.(activePerson.id,activePerson.display_name);
+    $("loopSendForm").onsubmit=sendMessage;
+  }
+  async function loadThreadMessages(){
+    if(!activeConversation||!currentId())return;
+    const {data,error}=await authClient.from("dm_messages").select("id,conversation_id,sender_id,content,created_at,read_at").eq("conversation_id",activeConversation.id).order("created_at",{ascending:true}).limit(300);
+    if(error)throw error;
+    const body=$("loopThreadBody");if(!body)return;
+    const nearBottom=body.scrollHeight-body.scrollTop-body.clientHeight<80;
+    body.innerHTML=(data||[]).map(m=>'<div class="loop-msg '+(m.sender_id===currentId()?'mine':'')+'">'+esc(m.content||"")+'<time>'+esc(new Date(m.created_at).toLocaleString())+'</time></div>').join("")||'<div class="friend-empty">This is the beginning of your conversation.</div>';
+    if(nearBottom)body.scrollTop=body.scrollHeight;
+    await authClient.from("dm_messages").update({read_at:new Date().toISOString()}).eq("conversation_id",activeConversation.id).neq("sender_id",currentId()).is("read_at",null);
+  }
+  async function sendMessage(e){
+    e.preventDefault();if(dmBusy||!activeConversation||!currentId())return;
+    const input=$("loopSendInput"),content=input.value.trim();if(!content)return;
+    const button=$("loopSendButton");dmBusy=true;button.disabled=true;
+    try{
+      const {error}=await authClient.from("dm_messages").insert({conversation_id:activeConversation.id,sender_id:currentId(),content});
+      if(error)throw error;input.value="";await authClient.from("private_conversations").update({last_message_at:new Date().toISOString()}).eq("id",activeConversation.id);
+      await loadThreadMessages();await refreshInbox();
+    }catch(err){toastError(err)}finally{dmBusy=false;button.disabled=false;input.focus()}
+  }
+  async function openPerson(p){
+    if(!currentId())return;
+    const a=currentId(),b=p.id,low=a<b?a:b,high=a<b?b:a;
+    let r=await authClient.from("private_conversations").select("id,user_a,user_b").eq("user_a",low).eq("user_b",high).maybeSingle();
+    if(r.error)throw r.error;
+    if(!r.data){r=await authClient.from("private_conversations").insert({user_a:low,user_b:high}).select("id,user_a,user_b").single();if(r.error&&/duplicate|unique/i.test(r.error.message||""))r=await authClient.from("private_conversations").select("id,user_a,user_b").eq("user_a",low).eq("user_b",high).single();if(r.error)throw r.error;}
+    await openConversation(r.data.id,p.id);
+  }
+  function ensureSearchUI(){
+    const root=$("messageThread");if(!root)return;
+    root.innerHTML='<div class="modal-head"><div><h2>Find people</h2><p>Search McCrack accounts by username or display name.</p></div></div><label class="message-search"><span>⌕</span><input id="loopPeopleSearch" placeholder="Search @username…" autocomplete="off"></label><div id="loopPeopleResults" class="loop-search-results"></div>';
+    $("loopPeopleSearch").addEventListener("input",()=>searchPeople($("loopPeopleSearch").value));
+    $("loopPeopleSearch").focus();
+  }
+  async function searchPeople(query){
+    const box=$("loopPeopleResults");if(!box)return;const q=query.trim().replace(/[%_]/g,"");if(q.length<2){box.innerHTML='<div class="inbox-empty">Type at least 2 characters to search.</div>';return;}
+    box.textContent="Searching…";
+    const [{data:a,error:ae},{data:b,error:be}]=await Promise.all([
+      authClient.from("profiles").select(profileFields).ilike("username","%"+q+"%").limit(15),
+      authClient.from("profiles").select(profileFields).ilike("display_name","%"+q+"%").limit(15)
+    ]);
+    if(ae||be){box.textContent=(ae||be).message;return;}
+    const found=[...new Map([...(a||[]),...(b||[])].filter(p=>p.id!==currentId()).map(p=>[p.id,p])).values()];
+    box.innerHTML=found.length?found.map(p=>'<div class="loop-search-person">'+avatarHtml(p)+'<div><strong>'+esc(p.display_name||p.username)+'</strong><small>@'+esc(p.username)+'</small></div><button data-message-person="'+esc(p.id)+'">Message</button></div>').join(""):'<div class="inbox-empty">No matching accounts found.</div>';
+    box.querySelectorAll("[data-message-person]").forEach(btn=>btn.onclick=async()=>{const p=found.find(x=>x.id===btn.dataset.messagePerson);btn.disabled=true;try{await openPerson(p);await refreshInbox()}catch(e){toastError(e)}finally{btn.disabled=false}});
+  }
+  function openNewMessageSearch(){ensureSearchUI();}
+  const newBtn=$("newMessageBtn");newBtn?.addEventListener("click",openNewMessageSearch);
+  $("startConversationBtn")?.addEventListener("click",openNewMessageSearch);
+  $("messageSearch")?.addEventListener("input",e=>{if(e.target.value.trim())ensureSearchUI();});
+  $("messageSearch")?.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();ensureSearchUI();const q=e.target.value;setTimeout(()=>{if($("loopPeopleSearch")){$("loopPeopleSearch").value=q;searchPeople(q)}},0)}});
+  $("messageThread")?.addEventListener("click",e=>{if(e.target.id==="loopStartSearch")openNewMessageSearch()});
+  const exploreInput=document.querySelector("#page-explore .search input");
+  if(exploreInput){exploreInput.id="loopExploreSearch";exploreInput.placeholder="Search people by name or @username…";exploreInput.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();const q=e.target.value.trim();if(q.length>=2){const nav=document.querySelector('[data-page="messages"]');nav?.click();setTimeout(()=>{ensureSearchUI();$("loopPeopleSearch").value=q;searchPeople(q)},50)}}});}
+  async function init(){
+    if(!currentId()){renderMessagePlaceholder();return;}
+    await Promise.all([refreshInbox(),loadStories()]);
+    renderMessagePlaceholder();
+  }
+  const originalLoad=window.loadLoopFeed;
+  const runInit=()=>{if(currentId())init().catch(toastError);else renderMessagePlaceholder()};
+  authClient.auth.onAuthStateChange((_event,session)=>{if(session){setTimeout(runInit,0)}else{if(dmPoll)clearInterval(dmPoll);activeConversation=null;activePerson=null;renderMessagePlaceholder();renderGroupedStories([])}});
+  document.addEventListener("click",e=>{if(e.target.closest('[data-page="messages"]'))setTimeout(()=>{if(currentId())refreshInbox().catch(toastError)},50)});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&activeConversation)loadThreadMessages().catch(()=>{})});
+  if(currentId())setTimeout(runInit,150);
+  window.openLoopMessagesSearch=openNewMessageSearch;
+  window.openLoopDirectMessage=openPerson;
+})();
+</script>
+
 </body></html>
