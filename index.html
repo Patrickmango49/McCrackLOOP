@@ -819,6 +819,8 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
   $("messageThread")?.addEventListener("click",e=>{if(e.target.id==="loopStartSearch")openNewMessageSearch()});
   const exploreInput=document.querySelector("#page-explore .search input");
   if(exploreInput){exploreInput.id="loopExploreSearch";exploreInput.placeholder="Search people by name or @username…";exploreInput.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();const q=e.target.value.trim();if(q.length>=2){const nav=document.querySelector('[data-page="messages"]');nav?.click();setTimeout(()=>{ensureSearchUI();$("loopPeopleSearch").value=q;searchPeople(q)},50)}}});}
+  const previousLoopFeedLoader=loadLoopFeed;
+  loadLoopFeed=async function(){await previousLoopFeedLoader();await loadStories();};
   async function init(){
     if(!currentId()){renderMessagePlaceholder();return;}
     await Promise.all([refreshInbox(),loadStories()]);
