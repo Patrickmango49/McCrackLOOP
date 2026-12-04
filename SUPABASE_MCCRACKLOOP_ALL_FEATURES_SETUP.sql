@@ -471,3 +471,33 @@ revoke all on function public.loop_delete_expired_stories() from public, anon, a
 -- NOTE: The shared Chat profile, friend, message, conversation, and call tables
 -- intentionally receive no DDL here. Profile edits use existing profile fields;
 -- Chat functions continue to use the existing McCrack Chat implementation.
+
+
+
+-- STORY REACTIONS (Loop-only; does not modify McCrack Chat tables).
+create table if not exists public.loop_story_reactions (
+  story_id uuid not null references public.loop_stories(id) on delete cascade,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  reaction text not null check (char_length(trim(reaction)) between 1 and 12),
+  created_at timestamptz not null default now(),
+  primary key (story_id,user_id,reaction)
+);
+create index if not exists loop_story_reactions_story_idx
+  on public.loop_story_reactions(story_id,created_at desc);
+alter table public.loop_story_reactions enable row level security;
+grant select,insert,delete on public.loop_story_reactions to authenticated;
+drop policy if exists "Loop active story reactions readable" on public.loop_story_reactions;
+create policy "Loop active story reactions readable" on public.loop_story_reactions
+  for select to authenticated using (
+    exists (select 1 from public.loop_stories s
+      where s.id=story_id and s.expires_at>now())
+  );
+drop policy if exists "Loop users react as themselves" on public.loop_story_reactions;
+create policy "Loop users react as themselves" on public.loop_story_reactions
+  for insert to authenticated with check (
+    user_id=auth.uid() and exists (select 1 from public.loop_stories s
+      where s.id=story_id and s.expires_at>now() and s.author_id<>auth.uid())
+  );
+drop policy if exists "Loop users remove own story reactions" on public.loop_story_reactions;
+create policy "Loop users remove own story reactions" on public.loop_story_reactions
+  for delete to authenticated using (user_id=auth.uid());
