@@ -495,30 +495,6 @@ document.querySelectorAll("[data-message-filter]").forEach(button=>button.addEve
 
 const logoutButton=document.createElement("button");logoutButton.className="pill-btn";logoutButton.textContent="Sign out";logoutButton.style.marginTop="14px";document.querySelector("#page-profile .right-card")?.appendChild(logoutButton);logoutButton.addEventListener("click",async()=>{await authClient.auth.signOut();toast("Signed out.");});
 
-/* Loop Clips: independent vertical snap-scrolling video stream */
-(()=>{
- const root=document.getElementById('videoFeed'); if(!root)return;
- const clips=[
-  {src:'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',user:'@loopnature',name:'Nature Loop',avatar:'data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='50' fill='%231e3542'/%3E%3Ccircle cx='50' cy='37' r='17' fill='%238295a3'/%3E%3Cpath d='M18 92c3-22 16-33 32-33s29 11 32 33' fill='%238295a3'/%3E%3C/svg%3E',caption:'A tiny reminder to slow down and notice the little things.',tags:'#nature #calm #loop',views:'12.8K'},
-  {src:'https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',user:'@weekendmode',name:'Weekend Mode',avatar:'data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='50' fill='%231e3542'/%3E%3Ccircle cx='50' cy='37' r='17' fill='%238295a3'/%3E%3Cpath d='M18 92c3-22 16-33 32-33s29 11 32 33' fill='%238295a3'/%3E%3C/svg%3E',caption:'A quick escape from the everyday. Where would you go?',tags:'#travel #weekend #fyp',views:'8,402'},
-  {src:'https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4',user:'@motiondaily',name:'Motion Daily',avatar:'data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='50' fill='%231e3542'/%3E%3Ccircle cx='50' cy='37' r='17' fill='%238295a3'/%3E%3Cpath d='M18 92c3-22 16-33 32-33s29 11 32 33' fill='%238295a3'/%3E%3C/svg%3E',caption:'Just a little something to put some energy in your feed.',tags:'#goodvibes #motion',views:'5,190'},
-  {src:'https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',user:'@playloop',name:'Play Loop',avatar:'data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='50' fill='%231e3542'/%3E%3Ccircle cx='50' cy='37' r='17' fill='%238295a3'/%3E%3Cpath d='M18 92c3-22 16-33 32-33s29 11 32 33' fill='%238295a3'/%3E%3C/svg%3E',caption:'The best moments are the ones you replay.',tags:'#fun #moments',views:'3,761'}
- ];
- root.innerHTML=clips.map((c,i)=>'<article class="video-card '+(i?'':'paused')+'" data-index="'+i+'"><video src="'+c.src+'" playsinline loop muted preload="'+(i<2?'auto':'metadata')+'" aria-label="Video by '+c.user+'"></video><div class="video-topline"><span class="video-chip">McCrack Loop</span><span class="video-chip">'+(i===0?'FOR YOU':'✦ FOR YOU')+'</span></div><button class="video-play-toggle" aria-label="Play video">▶</button><div class="video-bottom"><div class="video-author"><img src="'+c.avatar+'" alt=""><span>'+c.user+' · '+c.name+'</span></div><div class="video-caption">'+c.caption+'</div><div class="video-tags">'+c.tags+'</div></div><div class="video-rail"><button class="video-action like-video"><span class="bubble">♡</span><span>Like</span></button><button class="video-action comment-video"><span class="bubble">▢</span><span>Comment</span></button><button class="video-action share-video"><span class="bubble">↗</span><span>Share</span></button><button class="video-action mute-video"><span class="bubble">♪</span><span>Sound off</span></button><span class="video-chip">'+c.views+' views</span></div></article>').join('');
- const cards=[...root.querySelectorAll('.video-card')];
- const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{
-  const card=entry.target,video=card.querySelector('video');
-  if(entry.isIntersecting&&entry.intersectionRatio>.65){cards.forEach(other=>{if(other!==card){other.querySelector('video').pause();other.classList.add('paused')}});video.play().then(()=>card.classList.remove('paused')).catch(()=>card.classList.add('paused'))}
-  else{video.pause();card.classList.add('paused')}
- }),{root,threshold:[.2,.65,.9]});
- cards.forEach(card=>{observer.observe(card);const video=card.querySelector('video');card.addEventListener('click',e=>{if(e.target.closest('button'))return;if(video.paused){video.play().then(()=>card.classList.remove('paused')).catch(()=>{});}else{video.pause();card.classList.add('paused')}})});
- root.addEventListener('click',async e=>{
-  const like=e.target.closest('.like-video');if(like){like.classList.toggle('active');like.querySelector('.bubble').textContent=like.classList.contains('active')?'♥':'♡';return}
-  const mute=e.target.closest('.mute-video');if(mute){const v=mute.closest('.video-card').querySelector('video');v.muted=!v.muted;mute.querySelector('.bubble').textContent=v.muted?'♪':'♫';mute.lastElementChild.textContent=v.muted?'Sound off':'Sound on';return}
-  const comment=e.target.closest('.comment-video');if(comment){if(window.loopToast)window.loopToast('Comments will be available after your Loop backend is connected.');else alert('Comments will be available after your Loop backend is connected.');return}
-  const share=e.target.closest('.share-video');if(share){const url=share.closest('.video-card').querySelector('video').currentSrc;if(navigator.share){navigator.share({title:'McCrack Loop clip',url}).catch(()=>{})}else if(navigator.clipboard){navigator.clipboard.writeText(url);if(window.loopToast)window.loopToast('Clip link copied.')}return}
- });
-})();
 
 (()=>{
  const modal=document.getElementById('createModal');if(!modal)return;
