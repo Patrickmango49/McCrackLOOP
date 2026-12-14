@@ -1004,6 +1004,8 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
     list.innerHTML=data.map(x=>{const p=map[x.user_a===currentId()?x.user_b:x.user_a]||{},unread=unreadMap[x.id]||0;return '<button class="loop-convo '+(activeConversation?.id===x.id?'active':'')+'" data-conversation="'+esc(x.id)+'" data-person="'+esc(p.id||'')+'" data-unread="'+unread+'">'+avatarHtml(p)+'<span class="loop-convo-copy"><strong>'+esc(p.display_name||p.username||"McCrack member")+'</strong><small>@'+esc(p.username||"member")+(unread?' · '+unread+' unread':'')+'</small></span></button>'}).join("");applyMessageFilter();
     list.querySelectorAll("[data-conversation]").forEach(b=>b.onclick=()=>openConversation(b.dataset.conversation,b.dataset.person));
   }
+  window.addEventListener("loop:refresh-shared-profiles",async()=>{try{await refreshInbox();if(activePerson?.id){const {data:p}=await authClient.from("profiles").select(profileFields).eq("id",activePerson.id).maybeSingle();if(p){activePerson=p;window.McCrackChatDM={conversation:activeConversation,friend:activePerson};renderThreadShell();await loadThreadMessages();}}}catch(e){console.warn("Profile refresh:",e.message)}});
+
   async function openConversation(conversationId,personId){
     const {data:p,error:pe}=await authClient.from("profiles").select(profileFields).eq("id",personId).maybeSingle();if(pe)throw pe;
     activePerson=p;const {data:conv,error}=await authClient.from("private_conversations").select("id,user_a,user_b").eq("id",conversationId).maybeSingle();if(error)throw error;
@@ -1380,7 +1382,7 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
  let sharedRefreshBusy=false;
  async function refreshSharedAccountData(){
   if(!uid()||sharedRefreshBusy)return;sharedRefreshBusy=true;
-  try{const {data,error}=await db.from("profiles").select("id,username,display_name,avatar_url,bio,banner_url").eq("id",uid()).maybeSingle();if(!error&&data)syncProfileEverywhere(data);await loadLoopFeed().catch(()=>{});}finally{sharedRefreshBusy=false}
+  try{const {data,error}=await db.from("profiles").select("id,username,display_name,avatar_url,bio,banner_url").eq("id",uid()).maybeSingle();if(!error&&data)syncProfileEverywhere(data);await loadLoopFeed().catch(()=>{});window.dispatchEvent(new Event("loop:refresh-shared-profiles"));}finally{sharedRefreshBusy=false}
  }
  window.addEventListener("focus",refreshSharedAccountData);
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshSharedAccountData()});
