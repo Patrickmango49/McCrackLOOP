@@ -908,7 +908,7 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
   function renderGroupedStories(rows){
     const rail=$("stories");if(!rail)return;
     const groups=groupStories(rows);
-    rail.innerHTML='<button class="story add" id="loopAddStory"><div class="story-ring">＋</div><small>Your story</small></button>'+groups.map((g,i)=>'<button class="story" type="button" data-story-group="'+i+'"><div class="story-ring"><img src="'+esc(avatar(g.profile))+'" alt=""></div><small>'+esc(g.profile.display_name||g.profile.username||"Member")+(g.stories.length>1?' · '+g.stories.length:'')+'</small></button>').join("");
+    rail.innerHTML='<button class="story add" id="loopAddStory"><div class="story-ring"><img src="'+esc(avatar(loopProfile||{}))+'" alt=""></div><small>Your story</small></button>'+groups.map((g,i)=>'<button class="story" type="button" data-story-group="'+i+'"><div class="story-ring"><img src="'+esc(avatar(g.profile))+'" alt=""></div><small>'+esc(g.profile.display_name||g.profile.username||"Member")+(g.stories.length>1?' · '+g.stories.length:'')+'</small></button>').join("");
     $("loopAddStory")?.addEventListener("click",()=>window.openLoopStory?.());
     rail.querySelectorAll("[data-story-group]").forEach(b=>b.addEventListener("click",()=>openStoryAt(Number(b.dataset.storyGroup),0)));
   }
