@@ -1352,7 +1352,7 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
  }
  window.openLoopMemberProfile=showMemberProfile;
  document.addEventListener("click",ev=>{
-  const t=ev.target.closest(".post-user,.post-head .avatar,.member-link,.loop-convo img,.loop-convo-copy,.loop-search-person img,.loop-search-person strong,.loop-comment-avatar,.loop-profile-link,[data-user-id],[data-profile-id],.real-explore-tile");
+  const t=ev.target.closest(".post-user,.post-head .avatar,.member-link,.loop-convo img,.loop-convo-copy,.loop-search-person img,.loop-search-person strong,.loop-comment-avatar,.loop-profile-link,.loop-person-result img,.loop-person-result strong,.real-explore-tile");
   if(!t)return;
   const card=t.closest(".post[data-author-id],.video-card[data-user-id],.loop-convo[data-person],[data-user-id],[data-profile-id],.real-explore-tile[data-post-id]");
   const post=card?.dataset.postId?people.find(x=>String(x.id)===String(card.dataset.postId)):null;
@@ -1371,7 +1371,7 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
    const [a,b]=await Promise.all([db.from("profiles").select("id,username,display_name,avatar_url").ilike("username","%"+q+"%").limit(20),db.from("profiles").select("id,username,display_name,avatar_url").ilike("display_name","%"+q+"%").limit(20)]);
    if(a.error||b.error){out.textContent=(a.error||b.error).message;return}
    const found=[...new Map([...(a.data||[]),...(b.data||[])].map(p=>[p.id,p])).values()].filter(p=>p.id!==uid());lastFound=found;
-   out.innerHTML=found.length?found.map(p=>'<div class="loop-person-result" data-profile-id="'+esc3(p.id)+'"><img src="'+esc3(p.avatar_url||noAvatar)+'" alt=""><div class="person-copy"><strong>'+esc3(p.display_name||p.username)+'</strong><small>@'+esc3(p.username)+'</small></div><button data-open-loop-profile="'+esc3(p.id)+'">View profile</button><button data-message-loop-user="'+esc3(p.id)+'">Message</button></div>').join(""):'<div class="empty-state" style="padding:22px">No matching accounts.</div>';
+   out.innerHTML=found.length?found.map(p=>'<div class="loop-person-result"><img src="'+esc3(p.avatar_url||noAvatar)+'" alt=""><div class="person-copy"><strong>'+esc3(p.display_name||p.username)+'</strong><small>@'+esc3(p.username)+'</small></div><button data-open-loop-profile="'+esc3(p.id)+'">View profile</button><button data-message-loop-user="'+esc3(p.id)+'">Message</button></div>').join(""):'<div class="empty-state" style="padding:22px">No matching accounts.</div>';
   }
   search.addEventListener("input",()=>{clearTimeout(timer);timer=setTimeout(run,200)});
   search.addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();clearTimeout(timer);run()}});
