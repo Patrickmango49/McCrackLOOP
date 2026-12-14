@@ -529,3 +529,28 @@ grant update on public.loop_story_views to authenticated;
 drop policy if exists "Loop users update own story views" on public.loop_story_views;
 create policy "Loop users update own story views" on public.loop_story_views
   for update to authenticated using (viewer_id=auth.uid()) with check (viewer_id=auth.uid());
+
+-- POST REACTIONS (emoji reactions, separate from the Like button).
+create table if not exists public.loop_post_reactions (
+  post_id uuid not null references public.loop_posts(id) on delete cascade,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  reaction text not null check (char_length(trim(reaction)) between 1 and 12),
+  created_at timestamptz not null default now(),
+  primary key(post_id,user_id)
+);
+alter table public.loop_post_reactions enable row level security;
+grant select,insert,update,delete on public.loop_post_reactions to authenticated;
+drop policy if exists "Loop post reactions readable" on public.loop_post_reactions;
+create policy "Loop post reactions readable" on public.loop_post_reactions
+  for select to authenticated using (true);
+drop policy if exists "Loop users react to posts as themselves" on public.loop_post_reactions;
+create policy "Loop users react to posts as themselves" on public.loop_post_reactions
+  for insert to authenticated with check (
+    user_id=auth.uid() and exists(select 1 from public.loop_posts p where p.id=post_id)
+  );
+drop policy if exists "Loop users update own post reactions" on public.loop_post_reactions;
+create policy "Loop users update own post reactions" on public.loop_post_reactions
+  for update to authenticated using (user_id=auth.uid()) with check (user_id=auth.uid());
+drop policy if exists "Loop users remove own post reactions" on public.loop_post_reactions;
+create policy "Loop users remove own post reactions" on public.loop_post_reactions
+  for delete to authenticated using (user_id=auth.uid());
