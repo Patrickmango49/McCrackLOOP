@@ -1258,7 +1258,7 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
    if(summary&&!summary.querySelector(".loop-member-stats"))summary.insertAdjacentHTML("afterend",'<div class="loop-member-stats" style="display:flex;gap:22px;padding:14px 0;color:var(--muted);font-size:12px"><span>'+((counts[0].count)||0)+' followers</span><span>'+((counts[1].count)||0)+' following</span></div>');
    btn.onclick=async()=>{btn.disabled=true;try{const r=isFollowing?await db.from("loop_follows").delete().eq("follower_id",uid()).eq("following_id",userId):await db.from("loop_follows").insert({follower_id:uid(),following_id:userId});if(r.error)throw r.error;isFollowing=!isFollowing;btn.textContent=isFollowing?"Following":"Follow";note(isFollowing?"You’re now following this account.":"You unfollowed this account.");}catch(ex){note(ex.message)}finally{btn.disabled=false}};
  }
- document.addEventListener("click",e=>{const u=e.target.closest(".post-user,.post-head .avatar,.member-link");if(!u)return;const card=u.closest("[data-author-id],[data-user-id]");const id=card?.dataset.authorId||card?.dataset.userId;if(id&&id!==uid()){e.preventDefault();e.stopPropagation();openMemberProfileWithFollow(id,u.textContent).catch(ex=>note(ex.message));}},true);
+ // Member profile navigation is handled by the full-page profile controller below.
  async function loadNotifications(){
    const page=$("page-notifications");if(!page||!uid())return;
    let root=$("loopNotificationsList");if(!root){root=document.createElement("div");root.id="loopNotificationsList";root.className="feed";page.appendChild(root);}
@@ -1337,10 +1337,11 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
  }
  window.openLoopMemberProfile=showMemberProfile;
  document.addEventListener("click",ev=>{
-  const t=ev.target.closest(".post-user,.post-head .avatar,.member-link,.loop-convo img,.loop-convo-copy,[data-user-id],[data-profile-id]");
+  const t=ev.target.closest(".post-user,.post-head .avatar,.member-link,.loop-convo img,.loop-convo-copy,[data-user-id],[data-profile-id],.real-explore-tile");
   if(!t)return;
-  const card=t.closest(".post[data-author-id],.video-card[data-user-id],.loop-convo[data-person],[data-user-id],[data-profile-id]");
-  const id=card?.dataset.authorId||card?.dataset.userId||card?.dataset.person||card?.dataset.profileId;
+  const card=t.closest(".post[data-author-id],.video-card[data-user-id],.loop-convo[data-person],[data-user-id],[data-profile-id],.real-explore-tile[data-post-id]");
+  const post=card?.dataset.postId?people.find(x=>String(x.id)===String(card.dataset.postId)):null;
+  const id=card?.dataset.authorId||card?.dataset.userId||card?.dataset.person||card?.dataset.profileId||post?.authorId;
   if(id){ev.preventDefault();ev.stopImmediatePropagation();showMemberProfile(id)}
  },true);
  const search=document.querySelector("#page-explore .search input");
