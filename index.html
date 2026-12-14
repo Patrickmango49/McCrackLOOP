@@ -675,7 +675,7 @@ document.getElementById('editProfile').onclick=()=>{};
 document.querySelectorAll('.search input').forEach(input=>input.addEventListener('keydown',e=>{if(e.key==='Enter'){go('explore');toast('Enter a name or username to search.')}}));
 window.loopToast=toast;
 document.getElementById("newMessageBtn")?.addEventListener("click",()=>{});
-document.getElementById("startConversationBtn")?.addEventListener("click",()=>toast("Starting conversations will be enabled when messaging is connected."));
+document.getElementById("startConversationBtn")?.addEventListener("click",()=>{});
 document.querySelectorAll("[data-message-filter]").forEach(button=>button.addEventListener("click",()=>{document.querySelectorAll("[data-message-filter]").forEach(x=>x.classList.toggle("active",x===button));}));
 
 const logoutButton=document.createElement("button");logoutButton.className="pill-btn";logoutButton.textContent="Sign out";logoutButton.style.marginTop="14px";document.querySelector("#page-profile .right-card")?.appendChild(logoutButton);logoutButton.addEventListener("click",async()=>{await authClient.auth.signOut();toast("Signed out.");});
