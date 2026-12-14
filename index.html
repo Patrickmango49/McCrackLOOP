@@ -1429,54 +1429,42 @@ authClient.auth.onAuthStateChange((_event,session)=>{if(window.McCrackChat?.stat
 
 <script id="loop-post-reactions-v1">
 (()=>{
- const feed=document.getElementById("feed"),db=authClient,uid=()=>loopSession?.user?.id||null;
- const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
- const emojis=["❤️","😂","🔥","👍","😮","👏"];
- const state=new Map();
+ const feed=document.getElementById("feed"),clips=document.getElementById("videoFeed"),db=authClient,uid=()=>loopSession?.user?.id||null;
+ const emojis=["❤️","😂","🔥","👍","😮","👏"],state=new Map();
+ const roots=[feed,clips].filter(Boolean);
  function decorate(){
-  if(!feed)return;
-  feed.querySelectorAll(".post").forEach(card=>{
-   const actions=card.querySelector(".post-actions");if(!actions||actions.querySelector(".loop-react-wrap"))return;
+  roots.forEach(root=>root.querySelectorAll(".post,.video-card").forEach(card=>{
+   const actions=card.querySelector(".post-actions,.video-rail");if(!actions||actions.querySelector(".loop-react-wrap"))return;
    const wrap=document.createElement("div");wrap.className="loop-react-wrap";
    wrap.innerHTML='<button type="button" class="action loop-react-trigger" aria-expanded="false"><span class="loop-react-current">☺</span><span>React</span></button><div class="loop-react-menu" hidden>'+emojis.map(x=>'<button type="button" data-loop-reaction="'+x+'" aria-label="React '+x+'">'+x+'</button>').join("")+'</div>';
    actions.appendChild(wrap);
-  });
+  }));
  }
  async function load(){
   decorate();if(!uid())return;
-  const ids=[...feed.querySelectorAll(".post[data-post-id]")].map(x=>x.dataset.postId).filter(Boolean);if(!ids.length)return;
+  const ids=[...new Set(roots.flatMap(root=>[...root.querySelectorAll(".post[data-post-id],.video-card[data-post-id]")].map(x=>x.dataset.postId).filter(Boolean)))];if(!ids.length)return;
   const {data,error}=await db.from("loop_post_reactions").select("post_id,user_id,reaction").in("post_id",ids);
   if(error){console.warn("Post reactions:",error.message);return}
   state.clear();for(const row of data||[]){if(row.user_id===uid())state.set(row.post_id,row.reaction)}
-  feed.querySelectorAll(".post[data-post-id]").forEach(card=>{
-   const chosen=state.get(card.dataset.postId),label=card.querySelector(".loop-react-current");
-   if(label)label.textContent=chosen||"☺";
-   const menu=card.querySelector(".loop-react-menu");
-   if(menu)(data||[]).filter(x=>x.post_id===card.dataset.postId).forEach(x=>{const b=menu.querySelector('[data-loop-reaction="'+CSS.escape(x.reaction)+'"]');if(b)b.title=(Number(b.dataset.count||0)+1)+" reactions";});
-  });
+  roots.forEach(root=>root.querySelectorAll(".post[data-post-id],.video-card[data-post-id]").forEach(card=>{
+   const chosen=state.get(card.dataset.postId),label=card.querySelector(".loop-react-current");if(label)label.textContent=chosen||"☺";
+  }));
  }
  async function choose(card,reaction){
   if(!uid()){toast("Sign in to react to posts.");return}
   const id=card.dataset.postId;if(!id)return;
-  const {data,error}=await db.from("loop_post_reactions").select("reaction").eq("post_id",id).eq("user_id",uid()).maybeSingle();
-  if(error)throw error;
-  let result;
-  if(data?.reaction===reaction)result=await db.from("loop_post_reactions").delete().eq("post_id",id).eq("user_id",uid());
-  else if(data)result=await db.from("loop_post_reactions").update({reaction}).eq("post_id",id).eq("user_id",uid());
-  else result=await db.from("loop_post_reactions").insert({post_id:id,user_id:uid(),reaction});
-  if(result.error)throw result.error;
-  if(data?.reaction===reaction)state.delete(id);else state.set(id,reaction);
-  const label=card.querySelector(".loop-react-current");if(label)label.textContent=state.get(id)||"☺";
-  card.querySelector(".loop-react-menu").hidden=true;
+  const {data,error}=await db.from("loop_post_reactions").select("reaction").eq("post_id",id).eq("user_id",uid()).maybeSingle();if(error)throw error;
+  let result;if(data?.reaction===reaction)result=await db.from("loop_post_reactions").delete().eq("post_id",id).eq("user_id",uid());else if(data)result=await db.from("loop_post_reactions").update({reaction}).eq("post_id",id).eq("user_id",uid());else result=await db.from("loop_post_reactions").insert({post_id:id,user_id:uid(),reaction});
+  if(result.error)throw result.error;if(data?.reaction===reaction)state.delete(id);else state.set(id,reaction);
+  const label=card.querySelector(".loop-react-current");if(label)label.textContent=state.get(id)||"☺";const menu=card.querySelector(".loop-react-menu");if(menu)menu.hidden=true;
  }
- feed?.addEventListener("click",async ev=>{
+ function handle(ev){
   const trigger=ev.target.closest(".loop-react-trigger"),option=ev.target.closest("[data-loop-reaction]");
   if(trigger){ev.preventDefault();const menu=trigger.parentElement.querySelector(".loop-react-menu");menu.hidden=!menu.hidden;trigger.setAttribute("aria-expanded",String(!menu.hidden));return}
-  if(option){ev.preventDefault();ev.stopPropagation();try{await choose(option.closest(".post"),option.dataset.loopReaction)}catch(ex){toast(ex.message||"Could not save reaction.")}}
- },true);
- const previous=loadLoopFeed;
- loadLoopFeed=async function(){await previous();decorate();await load().catch(ex=>console.warn(ex))};
- const observer=new MutationObserver(()=>decorate());if(feed)observer.observe(feed,{childList:true,subtree:true});
+  if(option){ev.preventDefault();ev.stopPropagation();choose(option.closest(".post,.video-card"),option.dataset.loopReaction).catch(ex=>toast(ex.message||"Could not save reaction."))}
+ }
+ roots.forEach(root=>{root.addEventListener("click",handle,true);new MutationObserver(decorate).observe(root,{childList:true,subtree:true})});
+ const previous=loadLoopFeed;loadLoopFeed=async function(){await previous();decorate();await load().catch(ex=>console.warn(ex))};
  decorate();if(uid())load();
 })();
 </script>
