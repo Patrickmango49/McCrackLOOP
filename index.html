@@ -1395,11 +1395,11 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
 <div class="call-overlay" id="incomingCallOverlay" role="dialog" aria-modal="true" aria-labelledby="incomingCallTitle"><div class="call-dialog"><div class="call-pulse">☎</div><p class="call-eyebrow">INCOMING MCCRACK CALL</p><h2 id="incomingCallTitle">Incoming call</h2><p id="incomingCallSubtitle">Someone is calling you</p><div class="incoming-call-actions"><button class="call-decline" id="declineIncomingCall" type="button" aria-label="Decline call">✕</button><button class="call-accept" id="acceptIncomingCall" type="button" aria-label="Accept call">☎</button></div></div></div>
 <div class="call-overlay" id="activeCallOverlay" role="dialog" aria-modal="true" aria-label="Active call"><div class="active-call-shell"><div class="active-call-top"><div><span class="call-live-dot"></span><span id="callStatusText">Connecting…</span></div><span id="callDuration">00:00</span></div><div class="remote-video-stage"><video id="remoteCallVideo" autoplay playsinline></video><div class="remote-call-placeholder" id="remoteCallPlaceholder"><div class="call-avatar" id="remoteCallAvatar">?</div><strong id="remoteCallName">Friend</strong><small id="remoteCallHint">Waiting for them to join…</small></div><video id="localCallVideo" autoplay muted playsinline></video></div><div class="active-call-controls"><button class="call-control" id="toggleCallMute" type="button" aria-label="Mute microphone">♩</button><button class="call-control" id="toggleCallCamera" type="button" aria-label="Turn camera off">▣</button><button class="call-control call-hangup" id="endActiveCall" type="button" aria-label="End call">☎</button></div></div></div>
 <script id="mccrack-chat-call-adapter">
-window.McCrackChat={db:authClient,state:{user:loopSession?.user||null},toast:(message)=>toast(message),$:id=>document.getElementById(id)};
+window.McCrackChat={db:authClient,state:{user:loopSession?.user||null},toast:(message,error)=>toast(message,error),$:id=>document.getElementById(id)};
 window.McCrackChatDM=window.McCrackChatDM||null;
 authClient.auth.onAuthStateChange((_event,session)=>{if(window.McCrackChat?.state)window.McCrackChat.state.user=session?.user||null;if(!session)window.McCrackChatDM=null;});
 </script>
-<script src="https://patrickmango49.github.io/McCrack-Chat/calls.js"></script>
+<script src="https://raw.githubusercontent.com/Patrickmango49/McCrack-Chat/main/calls.js"></script>
 
 <script id="loop-post-reactions-v1">
 (()=>{
