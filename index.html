@@ -1084,7 +1084,6 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
    $("loopEditBio").value=p.bio||"";$("loopEditAvatar").value="";$("loopEditBanner").value="";
    $("loopProfileError").textContent="";m.classList.add("open");
  }
- $("editProfile")?.addEventListener("click",e=>{e.preventDefault();editProfile()});
  $("editProfile").onclick=editProfile;
  async function refreshUserPostState(){
    if(!uid())return;
@@ -1209,6 +1208,11 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
    const unread=(data||[]).filter(n=>!n.read_at).map(n=>n.id);
    if(unread.length)await db.from("loop_notifications").update({read_at:new Date().toISOString()}).in("id",unread).eq("recipient_id",uid());
  }
+
+ // Replace remaining placeholder handlers with the working search/inbox actions.
+ ["newMessageBtn","startConversationBtn"].forEach(id=>{const b=$(id);if(b)b.addEventListener("click",e=>{e.preventDefault();e.stopImmediatePropagation();window.openLoopMessagesSearch?.()},true)});
+ document.querySelectorAll(".search input").forEach(input=>input.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();e.stopImmediatePropagation();const q=input.value.trim();if(q.length>=2){go("messages");setTimeout(()=>{window.openLoopMessagesSearch?.();const box=$("loopPeopleSearch");if(box){box.value=q;box.dispatchEvent(new Event("input",{bubbles:true}))}},30)}}},true));
+
  document.querySelectorAll('[data-page="notifications"]').forEach(b=>b.addEventListener("click",()=>loadNotifications().catch(ex=>note(ex.message))));
  document.addEventListener("click",e=>{const b=e.target.closest("[data-notification]");if(!b)return;});
  const oldProfileLoad=finishLoopSignIn;
