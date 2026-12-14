@@ -1358,19 +1358,19 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
  if(search){
   search.id="loopExploreSearch";search.placeholder="Search by name or @username";
   let out=$("loopExploreResults");if(!out){out=document.createElement("div");out.id="loopExploreResults";search.closest(".search").after(out)}
-  let timer;
+  let timer,lastFound=[];
   async function run(){
    const q=search.value.trim().replace(/^@/,"").replace(/[%_]/g,"");
    if(q.length<2){out.innerHTML="";return}
    out.innerHTML='<div class="inbox-empty">Searching accounts…</div>';
    const [a,b]=await Promise.all([db.from("profiles").select("id,username,display_name,avatar_url").ilike("username","%"+q+"%").limit(20),db.from("profiles").select("id,username,display_name,avatar_url").ilike("display_name","%"+q+"%").limit(20)]);
    if(a.error||b.error){out.textContent=(a.error||b.error).message;return}
-   const found=[...new Map([...(a.data||[]),...(b.data||[])].map(p=>[p.id,p])).values()].filter(p=>p.id!==uid());
+   const found=[...new Map([...(a.data||[]),...(b.data||[])].map(p=>[p.id,p])).values()].filter(p=>p.id!==uid());lastFound=found;
    out.innerHTML=found.length?found.map(p=>'<div class="loop-person-result" data-profile-id="'+esc3(p.id)+'"><img src="'+esc3(p.avatar_url||noAvatar)+'" alt=""><div class="person-copy"><strong>'+esc3(p.display_name||p.username)+'</strong><small>@'+esc3(p.username)+'</small></div><button data-open-loop-profile="'+esc3(p.id)+'">View profile</button><button data-message-loop-user="'+esc3(p.id)+'">Message</button></div>').join(""):'<div class="empty-state" style="padding:22px">No matching accounts.</div>';
   }
   search.addEventListener("input",()=>{clearTimeout(timer);timer=setTimeout(run,200)});
   search.addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();clearTimeout(timer);run()}});
-  out.addEventListener("click",ev=>{const b=ev.target.closest("[data-open-loop-profile]");if(b){showMemberProfile(b.dataset.openLoopProfile);return}const m=ev.target.closest("[data-message-loop-user]");if(m){const p=found.find(x=>x.id===m.dataset.messageLoopUser);document.querySelector('[data-page="messages"]')?.click();setTimeout(()=>window.openLoopDirectMessage?.(p),80)}});
+  out.addEventListener("click",ev=>{const b=ev.target.closest("[data-open-loop-profile]");if(b){showMemberProfile(b.dataset.openLoopProfile);return}const m=ev.target.closest("[data-message-loop-user]");if(m){const p=lastFound.find(x=>x.id===m.dataset.messageLoopUser);document.querySelector('[data-page="messages"]')?.click();setTimeout(()=>window.openLoopDirectMessage?.(p),80)}});
  }
  const prevFinish=finishLoopSignIn;
  finishLoopSignIn=async function(){await prevFinish();syncProfileEverywhere(loopProfile)};
