@@ -1479,4 +1479,18 @@ authClient.auth.onAuthStateChange((_event,session)=>{if(window.McCrackChat?.stat
 .loop-react-menu{position:absolute;z-index:25;left:0;bottom:calc(100% + 10px);display:flex;gap:4px;padding:7px;border:1px solid var(--loop-line);border-radius:13px;background:#17232d;box-shadow:0 14px 38px #0008}
 .loop-react-menu[hidden]{display:none}.loop-react-menu button{width:34px;height:34px;border:0;border-radius:9px;background:transparent;font-size:19px}.loop-react-menu button:hover{background:rgba(85,217,237,.13);transform:scale(1.1)}
 </style>
+
+<script id="loop-post-deep-link">
+(()=>{
+ const postId=new URLSearchParams(location.search).get("post");if(!postId)return;
+ let opened=false;
+ authClient.auth.onAuthStateChange((_event,session)=>{
+  if(!session||opened)return;opened=true;
+  setTimeout(async()=>{
+   try{await loadLoopFeed();go("home");const card=document.querySelector('#feed [data-post-id="'+CSS.escape(postId)+'"]');if(card){card.scrollIntoView({behavior:"smooth",block:"center"});card.classList.add("notification-focus")}else toast("This post is private, deleted, or no longer available.");}
+   catch(ex){toast(ex.message||"Could not open this post.")}
+  },450);
+ });
+})();
+</script>
 </body></html>
