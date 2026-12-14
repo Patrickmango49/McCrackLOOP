@@ -500,7 +500,7 @@ html,body{background:var(--loop-bg);color:var(--loop-text)}body{background:radia
 #loopStoryViewer .story-actions{grid-row:3;align-self:start;margin-top:12px}#loopStoryViewer #loopStoryReplies{grid-row:3;align-self:center;max-height:45%;overflow:auto;padding:12px 0;border-top:1px solid var(--loop-line)}#loopStoryViewer #loopStoryReplyForm{grid-row:3;align-self:end;margin-bottom:48px}
 #loopStoryViewer .story-viewer-content>div:last-child{grid-column:2;display:flex;justify-content:space-between;margin-left:16px}
 #loopStoryViewer .story-overlay,#storyOverlay{position:absolute;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);max-width:84%;padding:9px 13px;border-radius:10px;background:rgba(0,0,0,.24);font-size:clamp(18px,3vw,34px);font-weight:800;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;touch-action:none;cursor:grab;user-select:none}
-#storyStage{position:relative;overflow:hidden}.story-stage{position:relative;overflow:hidden}#storyOverlay:active{cursor:grabbing}
+#storyStage{position:relative;overflow:hidden}.story-stage{position:relative;overflow:hidden}#storyOverlay{pointer-events:auto;touch-action:none;cursor:grab}#storyOverlay:active{cursor:grabbing}
 #page-member-profile .member-profile-banner{height:250px;border-radius:18px;background:#152733 center/cover no-repeat;border:1px solid var(--loop-line)}
 #page-member-profile .member-profile-header{display:flex;align-items:flex-end;gap:16px;margin:-48px 24px 20px;position:relative}
 #page-member-profile .member-profile-header img{width:104px;height:104px;object-fit:cover;border-radius:50%;border:5px solid #090e13;background:#17242d}
