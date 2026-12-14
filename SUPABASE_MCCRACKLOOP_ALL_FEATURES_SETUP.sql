@@ -10,8 +10,8 @@ alter table public.profiles
 -- Run this ONE file in the existing McCrack Chat Supabase project's SQL Editor.
 --
 -- Architecture:
---   Shared McCrack Chat systems (NOT created or modified here):
---     Supabase Auth, public.profiles, existing friend relationships/requests,
+--   Shared McCrack Chat systems reused without changing their existing behavior:
+--     Supabase Auth, public.profiles (only bio/banner_url columns are added), existing friend relationships/requests,
 --     existing conversations, messages (including dm_messages), and call system.
 --   McCrackLOOP-only systems created here:
 --     posts/feed, follows, likes, comments, saved posts, stories/story views,
@@ -19,11 +19,12 @@ alter table public.profiles
 --
 -- Safe to re-run: uses CREATE TABLE IF NOT EXISTS, ADD COLUMN IF NOT EXISTS,
 -- and replaces only policies owned by this Loop setup.
--- This script does not alter McCrack Chat tables or existing Chat storage buckets.
+-- This script only adds bio/banner_url columns to public.profiles; it does not alter existing Chat fields, rows, policies, or storage buckets.
 
 -- McCrackLOOP tables for the EXISTING McCrack Chat Supabase project.
--- This script is additive: it does not alter or delete McCrack Chat tables,
--- Auth settings, profiles, friend requests, conversations, or messages.
+-- This script is additive: it does not alter or delete existing Chat fields or rows.
+-- It adds only the Loop profile bio/banner columns; Auth settings, friend requests,
+-- conversations, messages, and call tables remain unchanged.
 -- Run once in the McCrack Chat project's Supabase SQL Editor.
 
 create table if not exists public.loop_posts (
