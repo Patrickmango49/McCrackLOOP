@@ -965,6 +965,7 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
     storyState.groupIndex=groupIndex;storyState.storyIndex=Math.max(0,Math.min(storyIndex,group.stories.length-1));storyState.current=group.stories[storyState.storyIndex];
     const root=ensureStoryViewer();root.classList.add("open");await renderStoryDetails();
   }
+  window.openLoopStoryById=async id=>{await loadStories();for(let gi=0;gi<storyState.groups.length;gi++){const si=storyState.groups[gi].stories.findIndex(x=>String(x.id)===String(id));if(si>=0){await openStoryAt(gi,si);return}}throw new Error("That story has expired or is no longer available.")};
   function moveStory(delta){
     const g=storyState.groups[storyState.groupIndex];if(!g)return;
     const next=storyState.storyIndex+delta;
@@ -1224,11 +1225,11 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
  feed.addEventListener("click",async e=>{
    const card=e.target.closest(".post");if(!card)return;
    const id=card.dataset.postId;
-   const like=e.target.closest(".like"),save=e.target.closest(".save"),comment=e.target.closest(".comment"),more=e.target.closest(".more"),comments=e.target.closest(".comments-link");
-   if(!(like||save||comment||more||comments))return;
+   const like=e.target.closest(".like"),save=e.target.closest(".save"),comment=e.target.closest(".comment"),more=e.target.closest(".more"),comments=e.target.closest(".comments-link"),share=e.target.closest(".share");
+   if(!(like||save||comment||more||comments||share))return;
    e.preventDefault();e.stopImmediatePropagation();
    if(!uid()){note("Sign in to use post actions.");return}
-   try{if(like)await toggleLike(id,like);else if(save)await toggleSave(id,save);else if(comment||comments)makeCommentPanel(id);else if(more)await managePost(id);}
+   try{if(like)await toggleLike(id,like);else if(save)await toggleSave(id,save);else if(comment||comments)makeCommentPanel(id);else if(more)await managePost(id);else if(share){const url=location.origin+location.pathname+"?post="+encodeURIComponent(id);if(navigator.share)await navigator.share({title:"McCrack LOOP post",url});else{await navigator.clipboard.writeText(url);note("Post link copied.")}}}
    catch(ex){note(ex.message||"That action could not be completed.")}
  },true);
  async function loadSavedPage(){
@@ -1267,7 +1268,7 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
    root.textContent="Loading notifications…";
    const {data,error}=await db.from("loop_notifications").select("id,actor_id,kind,post_id,story_id,created_at,read_at,profiles!loop_notifications_actor_id_fkey(username,display_name,avatar_url)").eq("recipient_id",uid()).order("created_at",{ascending:false}).limit(60);
    if(error){root.textContent=error.message;return}
-   root.innerHTML=(data||[]).length?(data||[]).map(n=>'<button class="loop-notification" data-notification="'+esc2(n.id)+'" style="display:flex;width:100%;text-align:left;gap:12px;padding:14px;border:1px solid var(--line);border-radius:14px;background:'+(n.read_at?'transparent':'rgba(66,217,245,.08)')+';color:var(--ink);margin-bottom:8px"><span>'+esc2(n.profiles?.display_name||n.profiles?.username||"Someone")+'</span><span>'+({like:"liked your post",comment:"commented on your post",follow:"followed you",mention:"mentioned you",story_reply:"replied to your story"}[n.kind]||"interacted with you")+'</span><small style="margin-left:auto;color:var(--muted)">'+esc2(new Date(n.created_at).toLocaleString())+'</small></button>').join(""):'<div class="empty-state"><h2>You’re all caught up</h2><p>New likes, comments, follows, and story replies will appear here.</p></div>';
+   root.innerHTML=(data||[]).length?(data||[]).map(n=>'<button class="loop-notification" data-notification="'+esc2(n.id)+'" data-actor-id="'+esc2(n.actor_id||"")+'" data-post-id="'+esc2(n.post_id||"")+'" data-story-id="'+esc2(n.story_id||"")+'" style="display:flex;width:100%;text-align:left;gap:12px;padding:14px;border:1px solid var(--line);border-radius:14px;background:'+(n.read_at?'transparent':'rgba(66,217,245,.08)')+';color:var(--ink);margin-bottom:8px"><span>'+esc2(n.profiles?.display_name||n.profiles?.username||"Someone")+'</span><span>'+({like:"liked your post",comment:"commented on your post",follow:"followed you",mention:"mentioned you",story_reply:"replied to your story"}[n.kind]||"interacted with you")+'</span><small style="margin-left:auto;color:var(--muted)">'+esc2(new Date(n.created_at).toLocaleString())+'</small></button>').join(""):'<div class="empty-state"><h2>You’re all caught up</h2><p>New likes, comments, follows, and story replies will appear here.</p></div>';
    const unread=(data||[]).filter(n=>!n.read_at).map(n=>n.id);
    if(unread.length)await db.from("loop_notifications").update({read_at:new Date().toISOString()}).in("id",unread).eq("recipient_id",uid());
  }
@@ -1277,7 +1278,7 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
  document.querySelectorAll(".search input").forEach(input=>input.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();e.stopImmediatePropagation();const q=input.value.trim();if(q.length>=2){go("messages");setTimeout(()=>{window.openLoopMessagesSearch?.();const box=$("loopPeopleSearch");if(box){box.value=q;box.dispatchEvent(new Event("input",{bubbles:true}))}},30)}}},true));
 
  document.querySelectorAll('[data-page="notifications"]').forEach(b=>b.addEventListener("click",()=>loadNotifications().catch(ex=>note(ex.message))));
- document.addEventListener("click",e=>{const b=e.target.closest("[data-notification]");if(!b)return;});
+ document.addEventListener("click",e=>{const b=e.target.closest("[data-notification]");if(!b)return;const story=b.dataset.storyId,post=b.dataset.postId,actor=b.dataset.actorId;if(story&&window.openLoopStoryById){window.openLoopStoryById(story).catch(ex=>note(ex.message));return}if(post){go("home");setTimeout(()=>{const card=feed.querySelector('[data-post-id="'+CSS.escape(post)+'"]');if(card){card.scrollIntoView({behavior:"smooth",block:"center"});card.classList.add("notification-focus");setTimeout(()=>card.classList.remove("notification-focus"),1800)}else if(actor)window.openLoopMemberProfile?.(actor)},80);return}if(actor)window.openLoopMemberProfile?.(actor)});
  const oldProfileLoad=finishLoopSignIn;
  finishLoopSignIn=async function(){await oldProfileLoad();applyProfile(loopProfile);await refreshProfileStats().catch(()=>{});};
  $("page-profile")?.addEventListener("click",e=>{if(e.target.closest("#editProfile"))editProfile()});
