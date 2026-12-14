@@ -1188,8 +1188,8 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
    const {data,error}=await db.from("loop_post_comments").select("id,author_id,body,created_at").eq("post_id",postId).order("created_at",{ascending:true}).limit(100);
    if(error){root.textContent=error.message;return}
    const ids=[...new Set((data||[]).map(x=>x.author_id))];let map={};
-   if(ids.length){const r=await db.from("profiles").select("id,username,display_name").in("id",ids);map=Object.fromEntries((r.data||[]).map(p=>[p.id,p]));}
-   root.innerHTML=(data||[]).length?(data||[]).map(x=>'<div class="loop-comment-row" style="padding:10px 2px;border-bottom:1px solid var(--line)"><b>'+esc2(map[x.author_id]?.display_name||map[x.author_id]?.username||"Member")+'</b><p style="margin:4px 0">'+esc2(x.body)+'</p><small style="color:var(--muted)">'+esc2(new Date(x.created_at).toLocaleString())+'</small></div>').join(""):'<p class="inbox-empty">No comments yet. Start the conversation.</p>';
+   if(ids.length){const r=await db.from("profiles").select("id,username,display_name,avatar_url").in("id",ids);map=Object.fromEntries((r.data||[]).map(p=>[p.id,p]));}
+   root.innerHTML=(data||[]).length?(data||[]).map(x=>'<div class="loop-comment-row" data-user-id="'+esc2(x.author_id)+'" style="display:flex;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line)"><img class="loop-comment-avatar" src="'+esc2(map[x.author_id]?.avatar_url||"")+'" alt="" style="width:34px;height:34px;object-fit:cover;border-radius:50%;cursor:pointer"><div><b class="loop-profile-link">'+esc2(map[x.author_id]?.display_name||map[x.author_id]?.username||"Member")+'</b><p style="margin:4px 0">'+esc2(x.body)+'</p><small style="color:var(--muted)">'+esc2(new Date(x.created_at).toLocaleString())+'</small></div></div>').join(""):'<p class="inbox-empty">No comments yet. Start the conversation.</p>';
  }
  async function toggleSave(id,button){
    const saved=savedIds.has(id);
