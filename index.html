@@ -1066,7 +1066,7 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
   function openNewMessageSearch(){ensureSearchUI();}
   const newBtn=$("newMessageBtn");newBtn?.addEventListener("click",openNewMessageSearch);
   $("startConversationBtn")?.addEventListener("click",openNewMessageSearch);
-  $("messageSearch")?.addEventListener("input",e=>{if(e.target.value.trim()){ensureSearchUI();$("loopPeopleSearch").value=e.target.value;searchPeople(e.target.value)}else renderMessagePlaceholder()});
+  $("messageSearch")?.addEventListener("input",e=>{if(e.target.value.trim()){ensureSearchUI();$("loopPeopleSearch").value=e.target.value;searchPeople(e.target.value)}else if(activeConversation)renderThreadShell();else renderMessagePlaceholder()});
   $("messageSearch")?.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();ensureSearchUI();const q=e.target.value;setTimeout(()=>{if($("loopPeopleSearch")){$("loopPeopleSearch").value=q;searchPeople(q)}},0)}});
   $("messageThread")?.addEventListener("click",e=>{if(e.target.id==="loopStartSearch")openNewMessageSearch()});
   const exploreInput=document.querySelector("#page-explore .search input");
