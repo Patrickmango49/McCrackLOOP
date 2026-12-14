@@ -944,7 +944,7 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
     const ids=[...new Set((replyRows||[]).map(x=>x.author_id))];
     let peopleById={};
     if(ids.length){const {data:ps}=await authClient.from("profiles").select("id,username,display_name").in("id",ids);peopleById=Object.fromEntries((ps||[]).map(p=>[p.id,p]));}
-    replies.innerHTML=(replyRows||[]).length?(replyRows||[]).map(x=>'<div style="padding:5px 0"><b>'+esc(peopleById[x.author_id]?.display_name||peopleById[x.author_id]?.username||"Member")+'</b> '+esc(x.body)+'</div>').join(""):"No replies yet. Send the first one.";
+    replies.innerHTML=(replyRows||[]).length?(replyRows||[]).map(x=>'<div data-user-id="'+esc(x.author_id)+'" style="padding:5px 0"><b class="loop-profile-link">'+esc(peopleById[x.author_id]?.display_name||peopleById[x.author_id]?.username||"Member")+'</b> '+esc(x.body)+'</div>').join(""):"No replies yet. Send the first one.";
     if(currentId()&&st.author_id!==currentId())authClient.from("loop_story_views").upsert({story_id:st.id,viewer_id:currentId()},{onConflict:"story_id,viewer_id"}).then(()=>{}).catch(()=>{});
   }
   function ensureStoryViewer(){
@@ -987,7 +987,7 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
     const root=$("messageThread");if(root)root.innerHTML='<div class="thread-placeholder"><div class="thread-icon">↗</div><h3>Your conversations</h3><p>Choose a chat or search for someone to start a conversation.</p><button class="pill-btn primary" id="loopStartSearch">Find people</button></div>';
     $("loopStartSearch")?.addEventListener("click",()=>openNewMessageSearch());
   }
-  function avatarHtml(p){return '<img src="'+esc(avatar(p))+'" alt="">';}
+  function avatarHtml(p){return '<img class="member-link" data-user-id="'+esc(p?.id||"")+'" src="'+esc(avatar(p))+'" alt="">';}
   function applyMessageFilter(){const list=$("conversationList");if(!list)return;list.querySelectorAll(".loop-convo").forEach(row=>{row.hidden=messageFilter==="unread"&&Number(row.dataset.unread||0)===0})}
   async function refreshInbox(){
     const list=$("conversationList");if(!list||!currentId())return;
