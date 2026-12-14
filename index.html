@@ -835,7 +835,7 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
   window.openLoopMemberProfile=openMemberProfile;
   document.addEventListener("click",e=>{const card=e.target.closest(".post");if(card&&e.target.closest(".post-user,.post-head .avatar")){e.preventDefault();openMemberProfile(card.dataset.authorId,card.querySelector(".post-user b")?.textContent);return;}const link=e.target.closest(".member-link");if(link)openMemberProfile(link.dataset.userId,link.textContent);});
   const baseLoad=loadLoopFeed;
-  loadLoopFeed=async function(){await baseLoad();renderRealExplore();renderRealClips();await loadRealStories();};
+  loadLoopFeed=async function(){await baseLoad();renderRealExplore();renderRealClips();/* Grouped story controller loads the single full-screen story viewer. */};
   renderRealExplore();renderRealClips();renderStoryRail([]);
 })();
 </script>
