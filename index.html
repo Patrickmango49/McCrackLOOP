@@ -1299,7 +1299,7 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
  function syncProfileEverywhere(p){
   if(!p)return;loopProfile={...loopProfile,...p};
   const avatar=p.avatar_url||noAvatar,name=p.display_name||p.username||"McCrack member",username="@"+(p.username||"member");
-  document.querySelectorAll(".mini-profile .avatar,.composer>.avatar,#page-profile .profile-avatar").forEach(x=>x.src=avatar);
+  document.querySelectorAll(".mini-profile .avatar,.composer>.avatar,#page-profile .profile-avatar,#stories .story.add .story-ring img").forEach(x=>x.src=avatar);
   const mini=document.querySelector(".mini-profile");if(mini){mini.querySelector("b").textContent=name;mini.querySelector("small").textContent=username}
   const own=document.querySelector("#page-profile");
   if(own){own.querySelector(".profile-identity h2").textContent=name;own.querySelector(".profile-identity p").textContent=username;own.querySelector(".profile-identity span").textContent=p.bio||"";const cover=own.querySelector(".profile-cover");cover.style.backgroundImage=p.banner_url?'linear-gradient(0deg,#07131a66,#07131a22),url("'+p.banner_url.replace(/["\\]/g,"")+'")':"";}
@@ -1337,7 +1337,7 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
  }
  window.openLoopMemberProfile=showMemberProfile;
  document.addEventListener("click",ev=>{
-  const t=ev.target.closest(".post-user,.post-head .avatar,.member-link,.loop-convo img,.loop-convo-copy,[data-user-id],[data-profile-id],.real-explore-tile");
+  const t=ev.target.closest(".post-user,.post-head .avatar,.member-link,.loop-convo img,.loop-convo-copy,.loop-search-person img,.loop-search-person strong,.loop-comment-avatar,.loop-profile-link,[data-user-id],[data-profile-id],.real-explore-tile");
   if(!t)return;
   const card=t.closest(".post[data-author-id],.video-card[data-user-id],.loop-convo[data-person],[data-user-id],[data-profile-id],.real-explore-tile[data-post-id]");
   const post=card?.dataset.postId?people.find(x=>String(x.id)===String(card.dataset.postId)):null;
