@@ -1001,13 +1001,13 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
   async function openConversation(conversationId,personId){
     const {data:p,error:pe}=await authClient.from("profiles").select(profileFields).eq("id",personId).maybeSingle();if(pe)throw pe;
     activePerson=p;const {data:conv,error}=await authClient.from("private_conversations").select("id,user_a,user_b").eq("id",conversationId).maybeSingle();if(error)throw error;
-    activeConversation=conv;renderThreadShell();await loadThreadMessages();
+    activeConversation=conv;window.McCrackChatDM={conversation:activeConversation,friend:activePerson};if(window.McCrackChat?.state)window.McCrackChat.state.user=loopSession?.user||null;renderThreadShell();await loadThreadMessages();
     if(dmPoll)clearInterval(dmPoll);dmPoll=setInterval(()=>loadThreadMessages().catch(()=>{}),3500);
     await refreshInbox();
   }
   function renderThreadShell(){
     const root=$("messageThread");if(!root||!activePerson)return;
-    root.innerHTML='<div class="loop-thread"><div class="loop-thread-head">'+avatarHtml(activePerson)+'<div><strong>'+esc(activePerson.display_name||activePerson.username)+'</strong><small>@'+esc(activePerson.username||"")+'</small></div><button class="icon-btn" id="loopOpenProfile" style="margin-left:auto">Profile</button></div><div class="loop-thread-body" id="loopThreadBody"></div><form class="loop-send" id="loopSendForm"><textarea id="loopSendInput" rows="1" maxlength="4000" placeholder="Write a message…"></textarea><button id="loopSendButton">Send</button></form></div>';
+    root.innerHTML='<div class="loop-thread"><div class="loop-thread-head">'+avatarHtml(activePerson)+'<div><strong id="dmHeaderName">'+esc(activePerson.display_name||activePerson.username)+'</strong><small>@'+esc(activePerson.username||"")+'</small></div><div class="dm-call-actions"><button class="icon-btn" id="startVoiceCall" type="button" title="Voice call" aria-label="Start voice call">☎</button><button class="icon-btn" id="startVideoCall" type="button" title="Video call" aria-label="Start video call">▣</button></div><button class="icon-btn" id="loopOpenProfile" style="margin-left:0">Profile</button></div><div class="loop-thread-body" id="loopThreadBody"></div><form class="loop-send" id="loopSendForm"><textarea id="loopSendInput" rows="1" maxlength="4000" placeholder="Write a message…"></textarea><button id="loopSendButton">Send</button></form></div>';
     $("loopOpenProfile").onclick=()=>window.openLoopMemberProfile?.(activePerson.id,activePerson.display_name);
     $("loopSendForm").onsubmit=sendMessage;
   }
@@ -1372,4 +1372,31 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
  document.querySelector(".composer>.avatar")?.style.setProperty("cursor","pointer");
 })();
 </script>
+
+<style id="loop-call-ui">
+.dm-call-actions{display:flex;gap:7px;align-items:center}.dm-call-actions .icon-btn{width:38px;height:38px;border:1px solid var(--loop-line);border-radius:11px;background:#172630;color:var(--loop-cyan)}.dm-call-actions .icon-btn:disabled{opacity:.35}
+.call-overlay{position:fixed;inset:0;z-index:500;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(4,6,12,.76);backdrop-filter:blur(18px)}.call-overlay.open{display:flex}
+.call-dialog{width:min(390px,100%);padding:34px 26px 28px;border:1px solid rgba(255,255,255,.12);border-radius:28px;background:#151e27;color:#f7f8fb;text-align:center;box-shadow:0 30px 100px #0009}
+.call-pulse{width:76px;height:76px;margin:0 auto 20px;border-radius:50%;display:grid;place-items:center;background:rgba(48,190,120,.17);color:#52d68a;font-size:26px;animation:callPulse 1.8s infinite}
+.call-eyebrow{font-size:9px;letter-spacing:1.8px;font-weight:800;color:#8f96a6;margin:0 0 9px}.call-dialog h2{font-size:23px;margin:0}.call-dialog>p:last-of-type{font-size:12px;color:#a5aaba;margin:8px 0 28px}
+.incoming-call-actions{display:flex;justify-content:center;gap:38px}.incoming-call-actions button{height:58px;width:58px;border:0;border-radius:50%;color:white;font-size:20px}.call-decline{background:#e54855}.call-accept{background:#26b96d}
+.active-call-shell{width:min(980px,100%);height:min(740px,88dvh);min-height:420px;display:flex;flex-direction:column;overflow:hidden;border:1px solid rgba(255,255,255,.14);border-radius:26px;background:#111820;color:#f6f7fb;box-shadow:0 30px 100px #0009}
+.active-call-top{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;color:#d5d8e1;font-size:12px;background:#18232d}.active-call-top>div{display:flex;align-items:center;gap:9px}.call-live-dot{width:8px;height:8px;border-radius:50%;background:#43d88b;box-shadow:0 0 12px #43d88b}
+.remote-video-stage{position:relative;flex:1;min-height:0;display:grid;place-items:center;background:#080e13;overflow:hidden}#remoteCallVideo{display:block;width:100%;height:100%;object-fit:contain;background:#08090d}
+.remote-call-placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#f4f5f8;pointer-events:none}.remote-call-placeholder[hidden]{display:none!important}.remote-call-placeholder strong{font-size:17px}.remote-call-placeholder small{font-size:11px;color:#a3a9b8}
+.call-avatar{height:92px;width:92px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#40495c,#222735);font-size:30px;font-weight:800;border:3px solid rgba(255,255,255,.12)}
+#localCallVideo{position:absolute;right:18px;bottom:18px;width:min(24%,190px);aspect-ratio:4/3;object-fit:cover;border-radius:16px;background:#20232c;border:1px solid rgba(255,255,255,.22);box-shadow:0 8px 25px #0007;transform:scaleX(-1)}
+.active-call-controls{height:88px;display:flex;align-items:center;justify-content:center;gap:18px;background:#18232d}.call-control{height:48px;width:48px;border:1px solid rgba(255,255,255,.1);border-radius:50%;background:#303a44;color:white;font-size:16px}.call-control.active{background:#e5a43b;color:#151515}.call-control.call-hangup{height:56px;width:64px;border-radius:19px;background:#e54855;border:0}
+@keyframes callPulse{0%,100%{box-shadow:0 0 0 9px rgba(48,190,120,.06)}50%{box-shadow:0 0 0 17px rgba(48,190,120,.02)}}
+@media(max-width:760px){.active-call-shell{height:100dvh;max-height:100dvh;min-height:0;width:100vw;border-radius:0}.call-overlay{padding:0}.active-call-controls{height:100px;padding-bottom:env(safe-area-inset-bottom)}#localCallVideo{right:12px;bottom:12px;width:32%}.call-dialog{border-radius:24px}}
+@media(prefers-reduced-motion:reduce){.call-pulse{animation:none}}
+</style>
+<div class="call-overlay" id="incomingCallOverlay" role="dialog" aria-modal="true" aria-labelledby="incomingCallTitle"><div class="call-dialog"><div class="call-pulse">☎</div><p class="call-eyebrow">INCOMING MCCRACK CALL</p><h2 id="incomingCallTitle">Incoming call</h2><p id="incomingCallSubtitle">Someone is calling you</p><div class="incoming-call-actions"><button class="call-decline" id="declineIncomingCall" type="button" aria-label="Decline call">✕</button><button class="call-accept" id="acceptIncomingCall" type="button" aria-label="Accept call">☎</button></div></div></div>
+<div class="call-overlay" id="activeCallOverlay" role="dialog" aria-modal="true" aria-label="Active call"><div class="active-call-shell"><div class="active-call-top"><div><span class="call-live-dot"></span><span id="callStatusText">Connecting…</span></div><span id="callDuration">00:00</span></div><div class="remote-video-stage"><video id="remoteCallVideo" autoplay playsinline></video><div class="remote-call-placeholder" id="remoteCallPlaceholder"><div class="call-avatar" id="remoteCallAvatar">?</div><strong id="remoteCallName">Friend</strong><small id="remoteCallHint">Waiting for them to join…</small></div><video id="localCallVideo" autoplay muted playsinline></video></div><div class="active-call-controls"><button class="call-control" id="toggleCallMute" type="button" aria-label="Mute microphone">♩</button><button class="call-control" id="toggleCallCamera" type="button" aria-label="Turn camera off">▣</button><button class="call-control call-hangup" id="endActiveCall" type="button" aria-label="End call">☎</button></div></div></div>
+<script id="mccrack-chat-call-adapter">
+window.McCrackChat={db:authClient,state:{user:loopSession?.user||null},toast:(message)=>toast(message),$:id=>document.getElementById(id)};
+window.McCrackChatDM=window.McCrackChatDM||null;
+authClient.auth.onAuthStateChange((_event,session)=>{if(window.McCrackChat?.state)window.McCrackChat.state.user=session?.user||null;if(!session)window.McCrackChatDM=null;});
+</script>
+<script src="https://patrickmango49.github.io/McCrack-Chat/calls.js"></script>
 </body></html>
