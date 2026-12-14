@@ -1054,7 +1054,8 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
     ]);
     if(ae||be){box.textContent=(ae||be).message;return;}
     const found=[...new Map([...(a||[]),...(b||[])].filter(p=>p.id!==currentId()).map(p=>[p.id,p])).values()];
-    box.innerHTML=found.length?found.map(p=>'<div class="loop-search-person">'+avatarHtml(p)+'<div><strong>'+esc(p.display_name||p.username)+'</strong><small>@'+esc(p.username)+'</small></div><button data-message-person="'+esc(p.id)+'">Message</button></div>').join(""):'<div class="inbox-empty">No matching accounts found.</div>';
+    box.innerHTML=found.length?found.map(p=>'<div class="loop-search-person" data-user-id="'+esc(p.id)+'">'+avatarHtml(p)+'<div><strong>'+esc(p.display_name||p.username)+'</strong><small>@'+esc(p.username)+'</small></div><button data-profile-search="'+esc(p.id)+'">Profile</button><button data-message-person="'+esc(p.id)+'">Message</button></div>').join(""):'<div class="inbox-empty">No matching accounts found.</div>';
+    box.querySelectorAll("[data-profile-search]").forEach(btn=>btn.onclick=()=>window.openLoopMemberProfile?.(btn.dataset.profileSearch));
     box.querySelectorAll("[data-message-person]").forEach(btn=>btn.onclick=async()=>{const p=found.find(x=>x.id===btn.dataset.messagePerson);btn.disabled=true;try{await openPerson(p);await refreshInbox()}catch(e){toastError(e)}finally{btn.disabled=false}});
   }
   function openNewMessageSearch(){ensureSearchUI();}
