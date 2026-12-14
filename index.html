@@ -1022,4 +1022,200 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
 })();
 </script>
 
+
+<script id="loop-functional-pass">
+(()=>{
+ const $=id=>document.getElementById(id), uid=()=>loopSession?.user?.id||null;
+ const esc2=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const note=m=>window.loopToast?window.loopToast(m):toast(m);
+ const db=authClient;
+ let savedIds=new Set(), likedIds=new Set(), followingIds=new Set(), profileModal=null;
+ const own=()=>uid();
+ async function uploadProfileFile(file,kind){
+   if(!file)return null;
+   if(!file.type.startsWith("image/"))throw new Error("Choose an image file.");
+   if(file.size>8*1024*1024)throw new Error("Profile images must be 8 MB or smaller.");
+   const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"");
+   const path=uid()+"/profile/"+kind+"-"+crypto.randomUUID()+"."+ext;
+   const up=await db.storage.from("loop-media").upload(path,file,{contentType:file.type,upsert:false});
+   if(up.error)throw up.error;
+   return db.storage.from("loop-media").getPublicUrl(path).data.publicUrl;
+ }
+ function applyProfile(p){
+   if(!p)return;loopProfile={...loopProfile,...p};
+   const avatar=p.avatar_url||"";
+   document.querySelectorAll(".mini-profile .avatar,#page-profile .profile-avatar,#page-profile .right-card img").forEach(x=>{if(avatar)x.src=avatar});
+   const mini=document.querySelector(".mini-profile");if(mini){mini.querySelector("b").textContent=p.display_name||p.username||"Your profile";mini.querySelector("small").textContent="@"+(p.username||"");}
+   const identity=document.querySelector("#page-profile .profile-identity");
+   if(identity){identity.querySelector("h2").textContent=p.display_name||"Your profile";identity.querySelector("p").textContent="@"+(p.username||"");identity.querySelector("span").textContent=p.bio||"";}
+   const cover=document.querySelector("#page-profile .profile-cover");
+   if(cover)cover.style.backgroundImage=p.banner_url?'linear-gradient(0deg,#07131acc,#07131a22),url("'+String(p.banner_url).replace(/["\\]/g,"")+'")':"";
+ }
+ function ensureProfileEditor(){
+   if($("loopProfileEditor"))return $("loopProfileEditor");
+   const m=document.createElement("div");m.id="loopProfileEditor";m.className="modal-backdrop";
+   m.innerHTML='<div class="modal" style="width:min(560px,100%);max-height:90vh;overflow:auto"><div class="modal-head"><h2>Edit profile</h2><button class="close" id="loopProfileClose">✕</button></div><form id="loopProfileForm" class="loop-edit-form"><label>Display name<input id="loopEditName" maxlength="60" required></label><label>Username<input id="loopEditUsername" maxlength="24" pattern="[A-Za-z0-9_.]{3,24}" required><small>3–24 characters: letters, numbers, dots, underscores.</small></label><label>Bio<textarea id="loopEditBio" maxlength="180" rows="3" placeholder="Tell people a little about yourself"></textarea></label><div class="loop-file-row"><label>Profile photo<input id="loopEditAvatar" type="file" accept="image/*"></label><label>Profile banner<input id="loopEditBanner" type="file" accept="image/*"></label></div><div class="loop-edit-actions"><button type="button" class="pill-btn" id="loopProfileCancel">Cancel</button><button class="pill-btn primary" id="loopProfileSave">Save changes</button></div><p id="loopProfileError" role="status"></p></form></div>';
+   document.body.appendChild(m);
+   m.insertAdjacentHTML("beforeend","<style>.loop-edit-form{display:grid;gap:13px}.loop-edit-form label{display:grid;gap:6px;color:var(--ink);font-size:12px;font-weight:700}.loop-edit-form input:not([type=file]),.loop-edit-form textarea{width:100%;box-sizing:border-box;background:var(--app);border:1px solid var(--line);border-radius:11px;padding:11px;color:var(--ink);font:inherit}.loop-edit-form small{color:var(--muted);font-weight:400}.loop-file-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.loop-edit-actions{display:flex;justify-content:flex-end;gap:9px}.loop-edit-form #loopProfileError{color:#ff9b9b;font-size:12px;min-height:16px}.profile-cover{background-size:cover!important;background-position:center!important}</style>");
+   const close=()=>m.classList.remove("open");
+   $("loopProfileClose").onclick=close;$("loopProfileCancel").onclick=close;
+   m.addEventListener("click",e=>{if(e.target===m)close()});
+   $("loopProfileForm").onsubmit=async e=>{
+     e.preventDefault();const btn=$("loopProfileSave"),err=$("loopProfileError");err.textContent="";
+     const username=$("loopEditUsername").value.trim().toLowerCase();
+     if(!/^[a-z0-9_.]{3,24}$/.test(username)){err.textContent="Use 3–24 letters, numbers, dots, or underscores.";return}
+     btn.disabled=true;btn.textContent="Saving…";
+     try{
+       const changes={display_name:$("loopEditName").value.trim(),username,bio:$("loopEditBio").value.trim()};
+       const av=$("loopEditAvatar").files[0],bn=$("loopEditBanner").files[0];
+       if(av)changes.avatar_url=await uploadProfileFile(av,"avatar");
+       if(bn)changes.banner_url=await uploadProfileFile(bn,"banner");
+       const {data,error}=await db.from("profiles").update(changes).eq("id",uid()).select("id,username,display_name,avatar_url,bio,banner_url").single();
+       if(error)throw error;applyProfile(data);close();await loadLoopFeed();note("Profile updated.");
+     }catch(ex){err.textContent=/duplicate|unique/i.test(ex.message)?"That username is already taken.":ex.message||"Could not save profile."}
+     finally{btn.disabled=false;btn.textContent="Save changes"}
+   };
+   return m;
+ }
+ async function editProfile(){
+   if(!uid()){note("Sign in to edit your profile.");return}
+   const m=ensureProfileEditor(),p=loopProfile||{};
+   $("loopEditName").value=p.display_name||"";$("loopEditUsername").value=p.username||"";
+   $("loopEditBio").value=p.bio||"";$("loopEditAvatar").value="";$("loopEditBanner").value="";
+   $("loopProfileError").textContent="";m.classList.add("open");
+ }
+ $("editProfile")?.addEventListener("click",e=>{e.preventDefault();editProfile()});
+ $("editProfile").onclick=editProfile;
+ async function refreshUserPostState(){
+   if(!uid())return;
+   const ids=people.filter(p=>p.remote).map(p=>p.id).filter(Boolean);
+   likedIds=new Set();savedIds=new Set();
+   if(ids.length){
+     const [l,s]=await Promise.all([
+       db.from("loop_post_likes").select("post_id").eq("user_id",uid()).in("post_id",ids),
+       db.from("loop_saved_posts").select("post_id").eq("user_id",uid()).in("post_id",ids)
+     ]);
+     if(!l.error)likedIds=new Set((l.data||[]).map(x=>x.post_id));
+     if(!s.error)savedIds=new Set((s.data||[]).map(x=>x.post_id));
+   }
+   feed.querySelectorAll(".post").forEach(card=>{
+     const id=card.dataset.postId,like=card.querySelector(".like"),save=card.querySelector(".save");
+     if(like)like.classList.toggle("liked",likedIds.has(id));
+     if(save){save.classList.toggle("saved",savedIds.has(id));save.style.color=savedIds.has(id)?"var(--cyan)":""}
+   });
+ }
+ const oldLoad=loadLoopFeed;
+ loadLoopFeed=async function(){await oldLoad();await refreshUserPostState().catch(()=>{});await refreshProfileStats().catch(()=>{});};
+ async function refreshProfileStats(){
+   if(!uid())return;
+   const [posts,followers,following]=await Promise.all([
+     db.from("loop_posts").select("id",{count:"exact",head:true}).eq("author_id",uid()),
+     db.from("loop_follows").select("follower_id",{count:"exact",head:true}).eq("following_id",uid()),
+     db.from("loop_follows").select("following_id",{count:"exact",head:true}).eq("follower_id",uid())
+   ]);
+   const vals=[posts.count,followers.count,following.count];
+   const stats=document.querySelectorAll("#page-profile .profile-stats b");
+   stats.forEach((el,i)=>{if(vals[i]!=null)el.textContent=vals[i]});
+ }
+ function makeCommentPanel(postId){
+   let modal=$("loopCommentsModal");
+   if(!modal){modal=document.createElement("div");modal.id="loopCommentsModal";modal.className="modal-backdrop";modal.innerHTML='<div class="modal" style="width:min(520px,100%);max-height:85vh;overflow:auto"><div class="modal-head"><h2>Comments</h2><button class="close" id="loopCommentsClose">✕</button></div><div id="loopCommentRows"></div><form id="loopCommentForm" class="story-reply-form"><input id="loopCommentInput" maxlength="2000" placeholder="Write a comment…" required><button>Send</button></form></div>';document.body.appendChild(modal);$("loopCommentsClose").onclick=()=>modal.classList.remove("open");modal.addEventListener("click",e=>{if(e.target===modal)modal.classList.remove("open")});}
+   modal.dataset.postId=postId;modal.classList.add("open");loadComments(postId);
+   $("loopCommentForm").onsubmit=async e=>{e.preventDefault();const input=$("loopCommentInput"),body=input.value.trim();if(!body)return;const b=e.submitter;b.disabled=true;try{const {error}=await db.from("loop_post_comments").insert({post_id:postId,author_id:uid(),body});if(error)throw error;input.value="";await loadComments(postId);note("Comment added.");}catch(ex){note(ex.message)}finally{b.disabled=false}};
+ }
+ async function loadComments(postId){
+   const root=$("loopCommentRows");root.textContent="Loading…";
+   const {data,error}=await db.from("loop_post_comments").select("id,author_id,body,created_at").eq("post_id",postId).order("created_at",{ascending:true}).limit(100);
+   if(error){root.textContent=error.message;return}
+   const ids=[...new Set((data||[]).map(x=>x.author_id))];let map={};
+   if(ids.length){const r=await db.from("profiles").select("id,username,display_name").in("id",ids);map=Object.fromEntries((r.data||[]).map(p=>[p.id,p]));}
+   root.innerHTML=(data||[]).length?(data||[]).map(x=>'<div class="loop-comment-row" style="padding:10px 2px;border-bottom:1px solid var(--line)"><b>'+esc2(map[x.author_id]?.display_name||map[x.author_id]?.username||"Member")+'</b><p style="margin:4px 0">'+esc2(x.body)+'</p><small style="color:var(--muted)">'+esc2(new Date(x.created_at).toLocaleString())+'</small></div>').join(""):'<p class="inbox-empty">No comments yet. Start the conversation.</p>';
+ }
+ async function toggleSave(id,button){
+   const saved=savedIds.has(id);
+   const q=saved?db.from("loop_saved_posts").delete().eq("user_id",uid()).eq("post_id",id):db.from("loop_saved_posts").insert({user_id:uid(),post_id:id});
+   const {error}=await q;if(error)throw error;
+   if(saved)savedIds.delete(id);else savedIds.add(id);
+   button.classList.toggle("saved",!saved);button.style.color=saved?"":"var(--cyan)";note(saved?"Removed from saved posts.":"Post saved.");
+ }
+ async function toggleLike(id,button){
+   const liked=likedIds.has(id),q=liked?db.from("loop_post_likes").delete().eq("post_id",id).eq("user_id",uid()):db.from("loop_post_likes").insert({post_id:id,user_id:uid()});
+   const {error}=await q;if(error)throw error;
+   if(liked)likedIds.delete(id);else likedIds.add(id);
+   button.classList.toggle("liked",!liked);
+   const count=button.querySelector(".count");if(count)count.textContent=Math.max(0,Number(count.textContent||0)+(liked?-1:1));
+ }
+ async function managePost(id){
+   const p=people.find(x=>String(x.id)===String(id));if(!p||p.authorId!==uid())return;
+   const choice=prompt("Type EDIT to change the caption, or DELETE to remove this post.");
+   if(!choice)return;
+   if(choice.trim().toLowerCase()==="edit"){
+     const body=prompt("Edit your caption:",p.text||"");if(body===null)return;
+     const {error}=await db.from("loop_posts").update({body:body.trim(),updated_at:new Date().toISOString()}).eq("id",id).eq("author_id",uid());
+     if(error)throw error;await loadLoopFeed();note("Post updated.");
+   }else if(choice.trim().toLowerCase()==="delete"){
+     if(!confirm("Delete this post? This cannot be undone."))return;
+     const {error}=await db.from("loop_posts").delete().eq("id",id).eq("author_id",uid());
+     if(error)throw error;await loadLoopFeed();note("Post deleted.");
+   }
+ }
+ feed.addEventListener("click",async e=>{
+   const card=e.target.closest(".post");if(!card)return;
+   const id=card.dataset.postId;
+   const like=e.target.closest(".like"),save=e.target.closest(".save"),comment=e.target.closest(".comment"),more=e.target.closest(".more"),comments=e.target.closest(".comments-link");
+   if(!(like||save||comment||more||comments))return;
+   e.preventDefault();e.stopImmediatePropagation();
+   if(!uid()){note("Sign in to use post actions.");return}
+   try{if(like)await toggleLike(id,like);else if(save)await toggleSave(id,save);else if(comment||comments)makeCommentPanel(id);else if(more)await managePost(id);}
+   catch(ex){note(ex.message||"That action could not be completed.")}
+ },true);
+ async function loadSavedPage(){
+   let panel=$("loopSavedPanel");
+   if(!panel){panel=document.createElement("section");panel.id="loopSavedPanel";panel.className="page";panel.innerHTML='<div class="page-title">Saved posts</div><div id="loopSavedGrid" class="feed"></div>';document.querySelector("main").appendChild(panel);}
+   document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));panel.classList.add("active");
+   document.querySelectorAll("[data-page]").forEach(x=>x.classList.remove("active"));
+   const root=$("loopSavedGrid");root.textContent="Loading saved posts…";
+   const {data,error}=await db.from("loop_saved_posts").select("post_id,loop_posts(id,author_id,body,media_url,media_type,created_at,profiles!loop_posts_author_id_fkey(username,display_name,avatar_url))").eq("user_id",uid()).order("created_at",{ascending:false});
+   if(error){root.textContent=error.message;return}
+   root.innerHTML=(data||[]).length?(data||[]).map(r=>{const p=r.loop_posts;if(!p)return"";return '<article class="post"><div class="post-head"><b>'+esc2(p.profiles?.display_name||p.profiles?.username||"Member")+'</b><button class="pill-btn" data-unsave="'+esc2(p.id)+'">Remove</button></div>'+(p.media_type==="image"?'<img style="width:100%;max-height:420px;object-fit:contain" src="'+esc2(p.media_url)+'">':p.media_type==="video"?'<video controls playsinline style="width:100%" src="'+esc2(p.media_url)+'"></video>':"")+'<div class="post-body">'+esc2(p.body)+'</div></article>'}).join(""):'<div class="empty-state"><h2>No saved posts</h2><p>Use the bookmark on a post to keep it here.</p></div>';
+   root.querySelectorAll("[data-unsave]").forEach(b=>b.onclick=async()=>{const {error}=await db.from("loop_saved_posts").delete().eq("user_id",uid()).eq("post_id",b.dataset.unsave);if(error)note(error.message);else{b.closest(".post").remove();savedIds.delete(b.dataset.unsave);}});
+ }
+ const profileHeading=document.querySelector("#page-profile .profile-post-heading");
+ if(profileHeading&&!$("loopSavedButton")){const b=document.createElement("button");b.id="loopSavedButton";b.className="pill-btn";b.textContent="Saved posts";b.onclick=()=>loadSavedPage().catch(ex=>note(ex.message));profileHeading.appendChild(b);}
+ async function openMemberProfileWithFollow(userId,fallback){
+   if(!userId)return;
+   await window.openLoopMemberProfile(userId,fallback);
+   const content=$("memberProfileContent");if(!content)return;
+   if(userId===uid())return;
+   const old=content.querySelector("#loopFollowMember");if(old)old.remove();
+   const btn=document.createElement("button");btn.id="loopFollowMember";btn.className="pill-btn primary";btn.textContent="Loading…";content.querySelector(".profile-summary")?.appendChild(btn);
+   const [f,counts]=await Promise.all([
+     db.from("loop_follows").select("follower_id").eq("follower_id",uid()).eq("following_id",userId).maybeSingle(),
+     Promise.all([db.from("loop_follows").select("follower_id",{count:"exact",head:true}).eq("following_id",userId),db.from("loop_follows").select("following_id",{count:"exact",head:true}).eq("follower_id",userId)])
+   ]);
+   let isFollowing=!!f.data;btn.textContent=isFollowing?"Following":"Follow";
+   const summary=content.querySelector(".profile-summary");
+   if(summary&&!summary.querySelector(".loop-member-stats"))summary.insertAdjacentHTML("afterend",'<div class="loop-member-stats" style="display:flex;gap:22px;padding:14px 0;color:var(--muted);font-size:12px"><span>'+((counts[0].count)||0)+' followers</span><span>'+((counts[1].count)||0)+' following</span></div>');
+   btn.onclick=async()=>{btn.disabled=true;try{const r=isFollowing?await db.from("loop_follows").delete().eq("follower_id",uid()).eq("following_id",userId):await db.from("loop_follows").insert({follower_id:uid(),following_id:userId});if(r.error)throw r.error;isFollowing=!isFollowing;btn.textContent=isFollowing?"Following":"Follow";note(isFollowing?"You’re now following this account.":"You unfollowed this account.");}catch(ex){note(ex.message)}finally{btn.disabled=false}};
+ }
+ document.addEventListener("click",e=>{const u=e.target.closest(".post-user,.post-head .avatar,.member-link");if(!u)return;const card=u.closest("[data-author-id],[data-user-id]");const id=card?.dataset.authorId||card?.dataset.userId;if(id&&id!==uid()){e.preventDefault();e.stopPropagation();openMemberProfileWithFollow(id,u.textContent).catch(ex=>note(ex.message));}},true);
+ async function loadNotifications(){
+   const page=$("page-notifications");if(!page||!uid())return;
+   let root=$("loopNotificationsList");if(!root){root=document.createElement("div");root.id="loopNotificationsList";root.className="feed";page.appendChild(root);}
+   root.textContent="Loading notifications…";
+   const {data,error}=await db.from("loop_notifications").select("id,actor_id,kind,post_id,story_id,created_at,read_at,profiles!loop_notifications_actor_id_fkey(username,display_name,avatar_url)").eq("recipient_id",uid()).order("created_at",{ascending:false}).limit(60);
+   if(error){root.textContent=error.message;return}
+   root.innerHTML=(data||[]).length?(data||[]).map(n=>'<button class="loop-notification" data-notification="'+esc2(n.id)+'" style="display:flex;width:100%;text-align:left;gap:12px;padding:14px;border:1px solid var(--line);border-radius:14px;background:'+(n.read_at?'transparent':'rgba(66,217,245,.08)')+';color:var(--ink);margin-bottom:8px"><span>'+esc2(n.profiles?.display_name||n.profiles?.username||"Someone")+'</span><span>'+({like:"liked your post",comment:"commented on your post",follow:"followed you",mention:"mentioned you",story_reply:"replied to your story"}[n.kind]||"interacted with you")+'</span><small style="margin-left:auto;color:var(--muted)">'+esc2(new Date(n.created_at).toLocaleString())+'</small></button>').join(""):'<div class="empty-state"><h2>You’re all caught up</h2><p>New likes, comments, follows, and story replies will appear here.</p></div>';
+   const unread=(data||[]).filter(n=>!n.read_at).map(n=>n.id);
+   if(unread.length)await db.from("loop_notifications").update({read_at:new Date().toISOString()}).in("id",unread).eq("recipient_id",uid());
+ }
+ document.querySelectorAll('[data-page="notifications"]').forEach(b=>b.addEventListener("click",()=>loadNotifications().catch(ex=>note(ex.message))));
+ document.addEventListener("click",e=>{const b=e.target.closest("[data-notification]");if(!b)return;});
+ const oldProfileLoad=finishLoopSignIn;
+ finishLoopSignIn=async function(){await oldProfileLoad();applyProfile(loopProfile);await refreshProfileStats().catch(()=>{});};
+ $("page-profile")?.addEventListener("click",e=>{if(e.target.closest("#editProfile"))editProfile()});
+ if(uid())setTimeout(()=>{applyProfile(loopProfile);refreshUserPostState().catch(()=>{});refreshProfileStats().catch(()=>{});},400);
+})();
+</script>
+
 </body></html>
