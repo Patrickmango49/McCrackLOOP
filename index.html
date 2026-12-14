@@ -1290,6 +1290,7 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
 .app:has(#page-messages.active) .rightbar{display:none}
 .app:has(#page-messages.active) .main{max-width:none}
 @media(max-width:1180px){.app:has(#page-messages.active){grid-template-columns:205px minmax(0,1fr)}}
+.member-profile-buttons{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.member-profile-buttons button{white-space:nowrap}@media(max-width:560px){.member-profile-buttons{width:100%;margin-left:92px}.member-profile-buttons button{flex:1}}
 </style>
 <script id="loop-full-profile-search-sync">
 (()=>{
@@ -1368,6 +1369,13 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
  const prevFeed=loadLoopFeed;
  loadLoopFeed=async function(){await prevFeed();syncProfileEverywhere(loopProfile)};
  if(loopProfile)syncProfileEverywhere(loopProfile);
+ let sharedRefreshBusy=false;
+ async function refreshSharedAccountData(){
+  if(!uid()||sharedRefreshBusy)return;sharedRefreshBusy=true;
+  try{const {data,error}=await db.from("profiles").select("id,username,display_name,avatar_url,bio,banner_url").eq("id",uid()).maybeSingle();if(!error&&data)syncProfileEverywhere(data);await loadLoopFeed().catch(()=>{});}finally{sharedRefreshBusy=false}
+ }
+ window.addEventListener("focus",refreshSharedAccountData);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshSharedAccountData()});
  document.querySelector(".mini-profile")?.addEventListener("click",()=>showMemberProfile(uid()));
  document.querySelector(".mini-profile")?.style.setProperty("cursor","pointer");
  document.querySelector(".composer>.avatar")?.addEventListener("click",()=>showMemberProfile(uid()));
