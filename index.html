@@ -1267,6 +1267,7 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
  // Member profile navigation is handled by the full-page profile controller below.
  async function loadNotifications(){
    const page=$("page-notifications");if(!page||!uid())return;
+   page.querySelector(".empty-state")?.remove();
    let root=$("loopNotificationsList");if(!root){root=document.createElement("div");root.id="loopNotificationsList";root.className="feed";page.appendChild(root);}
    root.textContent="Loading notifications…";
    const {data,error}=await db.from("loop_notifications").select("id,actor_id,kind,post_id,story_id,created_at,read_at,profiles!loop_notifications_actor_id_fkey(username,display_name,avatar_url)").eq("recipient_id",uid()).order("created_at",{ascending:false}).limit(60);
@@ -1281,6 +1282,7 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
  document.querySelectorAll(".search input").forEach(input=>input.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();e.stopImmediatePropagation();const q=input.value.trim();if(q.length>=2){go("messages");setTimeout(()=>{window.openLoopMessagesSearch?.();const box=$("loopPeopleSearch");if(box){box.value=q;box.dispatchEvent(new Event("input",{bubbles:true}))}},30)}}},true));
 
  document.querySelectorAll('[data-page="notifications"]').forEach(b=>b.addEventListener("click",()=>loadNotifications().catch(ex=>note(ex.message))));
+ document.querySelectorAll('[data-go="notifications"]').forEach(b=>b.addEventListener("click",()=>setTimeout(()=>loadNotifications().catch(ex=>note(ex.message)),30)));
  document.addEventListener("click",e=>{const b=e.target.closest("[data-notification]");if(!b)return;const story=b.dataset.storyId,post=b.dataset.postId,actor=b.dataset.actorId;if(story&&window.openLoopStoryById){window.openLoopStoryById(story).catch(ex=>note(ex.message));return}if(post){go("home");setTimeout(()=>{const card=feed.querySelector('[data-post-id="'+CSS.escape(post)+'"]');if(card){card.scrollIntoView({behavior:"smooth",block:"center"});card.classList.add("notification-focus");setTimeout(()=>card.classList.remove("notification-focus"),1800)}else if(actor)window.openLoopMemberProfile?.(actor)},80);return}if(actor)window.openLoopMemberProfile?.(actor)});
  const oldProfileLoad=finishLoopSignIn;
  finishLoopSignIn=async function(){await oldProfileLoad();applyProfile(loopProfile);await refreshProfileStats().catch(()=>{});};
