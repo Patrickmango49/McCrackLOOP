@@ -522,7 +522,7 @@ html,body{background:var(--loop-bg);color:var(--loop-text)}body{background:radia
 #page-member-profile .member-profile-banner{height:170px}#page-member-profile .member-profile-header{margin:-40px 12px 15px;gap:10px;flex-wrap:wrap}#page-member-profile .member-profile-header img{width:82px;height:82px}
 }
 @media(max-width:440px){.profile-summary{padding-inline:12px;gap:10px}.profile-avatar{width:78px;height:78px}#page-member-profile .member-profile-stats{padding-inline:12px;gap:16px}.story{min-width:70px}}
-</style>
+ .story.add .story-ring{position:relative}.story.add .story-ring:after{content:"+";position:absolute;right:-2px;bottom:-1px;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:#55d9ed;color:#061217;border:3px solid #090e13;font-size:16px;font-weight:800}.story.add .story-ring img{width:100%;height:100%;border-radius:50%;object-fit:cover;border:3px solid #0b1218}</style>
 </head>
 <body>
 
@@ -794,7 +794,7 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
     renderStoryRail([]);
     if(!loopSession)return;
     const {data,error}=await authClient.from("loop_stories")
-      .select("id,author_id,media_url,media_type,caption,expires_at,created_at,profiles!loop_stories_author_id_fkey(username,display_name,avatar_url)")
+      .select("id,author_id,media_url,media_type,caption,text_color,text_x,text_y,expires_at,created_at,profiles!loop_stories_author_id_fkey(username,display_name,avatar_url)")
       .gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(60);
     if(error){console.warn("Loop stories could not be loaded:",error.message);return;}
     renderStoryRail(data||[]);
@@ -915,7 +915,7 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
   async function loadStories(){
     if(!currentId()){renderGroupedStories([]);return;}
     const {data,error}=await authClient.from("loop_stories")
-      .select("id,author_id,media_url,media_type,caption,expires_at,created_at,profiles!loop_stories_author_id_fkey(username,display_name,avatar_url)")
+      .select("id,author_id,media_url,media_type,caption,text_color,text_x,text_y,expires_at,created_at,profiles!loop_stories_author_id_fkey(username,display_name,avatar_url)")
       .gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(100);
     if(error){console.warn("Stories:",error.message);return;}
     storyState.groups=groupStories(data||[]);renderGroupedStories(data||[]);
@@ -924,8 +924,8 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
     const st=storyState.current;if(!st)return;
     const root=$("loopStoryViewer");if(!root)return;
     const media=root.querySelector("#loopStoryMedia");
-    media.innerHTML=st.media_type==="video"?'<video src="'+esc(st.media_url)+'" controls autoplay playsinline style="display:block;width:100%;max-height:62vh;object-fit:contain"></video>':'<img src="'+esc(st.media_url)+'" alt="Story" style="display:block;width:100%;max-height:62vh;object-fit:contain">';
-    root.querySelector("#loopStoryOwner").textContent=st.profiles?.display_name||st.profiles?.username||"McCrack member";
+    media.innerHTML=(st.media_type==="video"?'<video src="'+esc(st.media_url)+'" controls autoplay playsinline style="display:block;width:100%;height:100%;object-fit:contain"></video>':'<img src="'+esc(st.media_url)+'" alt="Story" style="display:block;width:100%;height:100%;object-fit:contain">')+'<div class="story-overlay" style="left:'+Number(st.text_x??50)+'%;top:'+Number(st.text_y??50)+'%;color:'+esc(st.text_color||"#ffffff")+'">'+esc(st.caption||"")+'</div>';
+    root.querySelector("#loopStoryOwner").textContent=st.profiles?.display_name||st.profiles?.username||"McCrack member";root.querySelector("#loopStoryOwner").style.cursor="pointer";root.querySelector("#loopStoryOwner").onclick=()=>{root.classList.remove("open");window.openLoopMemberProfile?.(st.author_id)};
     root.querySelector("#loopStoryCaption").textContent=st.caption||"";
     const group=storyState.groups[storyState.groupIndex];
     const prog=root.querySelector("#loopStoryProgress");prog.innerHTML=group.stories.map((x,i)=>'<span style="width:'+((i<=storyState.storyIndex)?100/group.stories.length:0)+'%"></span>').join("");
