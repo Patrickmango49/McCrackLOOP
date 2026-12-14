@@ -501,3 +501,31 @@ create policy "Loop users react as themselves" on public.loop_story_reactions
 drop policy if exists "Loop users remove own story reactions" on public.loop_story_reactions;
 create policy "Loop users remove own story reactions" on public.loop_story_reactions
   for delete to authenticated using (user_id=auth.uid());
+
+-- STORY TEXT POSITION + STORY POLICY FIXES (safe to rerun)
+alter table public.loop_stories
+  add column if not exists text_x numeric not null default 50,
+  add column if not exists text_y numeric not null default 50;
+
+-- Replies/reactions are allowed on every active story; ownership is still enforced.
+drop policy if exists "Loop users reply as themselves" on public.loop_story_replies;
+create policy "Loop users reply as themselves" on public.loop_story_replies
+  for insert to authenticated with check (
+    author_id=auth.uid() and exists (
+      select 1 from public.loop_stories s where s.id=story_id and s.expires_at>now()
+    )
+  );
+
+drop policy if exists "Loop users react as themselves" on public.loop_story_reactions;
+create policy "Loop users react as themselves" on public.loop_story_reactions
+  for insert to authenticated with check (
+    user_id=auth.uid() and exists (
+      select 1 from public.loop_stories s where s.id=story_id and s.expires_at>now()
+    )
+  );
+
+-- Story-view upserts need update permission for the viewer's own row.
+grant update on public.loop_story_views to authenticated;
+drop policy if exists "Loop users update own story views" on public.loop_story_views;
+create policy "Loop users update own story views" on public.loop_story_views
+  for update to authenticated using (viewer_id=auth.uid()) with check (viewer_id=auth.uid());
