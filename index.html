@@ -620,7 +620,7 @@ async function loopApi(action,payload={}){
   if(action==="feed"){
     const {data,error}=await authClient.from("loop_posts")
       .select("id,author_id,body,media_url,media_type,thumbnail_url,visibility,created_at,profiles!loop_posts_author_id_fkey(username,display_name,avatar_url),loop_post_likes(count)")
-      .eq("visibility","public").order("created_at",{ascending:false}).limit(50);
+      .order("created_at",{ascending:false}).limit(50);
     if(error)throw error;
     return {posts:data||[]};
   }
@@ -1328,7 +1328,7 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
   try{
    const [pr,po,fr,fg,me]=await Promise.all([
     db.from("profiles").select("id,username,display_name,avatar_url,bio,banner_url").eq("id",id).single(),
-    db.from("loop_posts").select("id,author_id,body,media_url,media_type,created_at").eq("author_id",id).eq("visibility","public").order("created_at",{ascending:false}).limit(60),
+    db.from("loop_posts").select("id,author_id,body,media_url,media_type,created_at").eq("author_id",id).order("created_at",{ascending:false}).limit(60),
     db.from("loop_follows").select("follower_id",{count:"exact",head:true}).eq("following_id",id),
     db.from("loop_follows").select("following_id",{count:"exact",head:true}).eq("follower_id",id),
     db.from("loop_follows").select("follower_id").eq("follower_id",uid()).eq("following_id",id).maybeSingle()
