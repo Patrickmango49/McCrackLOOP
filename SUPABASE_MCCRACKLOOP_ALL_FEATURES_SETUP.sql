@@ -1,3 +1,11 @@
+
+-- Shared account profile extensions used by Loop.
+-- These are additive columns on McCrack Chat's existing profiles table;
+-- existing IDs, usernames, display names, status, and avatar data are preserved.
+alter table public.profiles
+  add column if not exists bio text not null default '',
+  add column if not exists banner_url text;
+
 -- McCrackLOOP COMPLETE DATABASE SETUP
 -- Run this ONE file in the existing McCrack Chat Supabase project's SQL Editor.
 --
