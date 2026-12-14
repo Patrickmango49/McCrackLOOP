@@ -1283,4 +1283,93 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
 })();
 </script>
 
+
+<style id="loop-wide-messages">
+.app:has(#page-messages.active){grid-template-columns:224px minmax(0,1fr);max-width:1800px}
+.app:has(#page-messages.active) .rightbar{display:none}
+.app:has(#page-messages.active) .main{max-width:none}
+@media(max-width:1180px){.app:has(#page-messages.active){grid-template-columns:205px minmax(0,1fr)}}
+</style>
+<script id="loop-full-profile-search-sync">
+(()=>{
+ const $=id=>document.getElementById(id), db=authClient, uid=()=>loopSession?.user?.id||null;
+ const esc3=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const noAvatar="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='50' fill='%231e3542'/%3E%3Ccircle cx='50' cy='37' r='17' fill='%238295a3'/%3E%3Cpath d='M18 92c3-22 16-33 32-33s29 11 32 33' fill='%238295a3'/%3E%3C/svg%3E";
+ const say=m=>window.loopToast?window.loopToast(m):toast(m);
+ function syncProfileEverywhere(p){
+  if(!p)return;loopProfile={...loopProfile,...p};
+  const avatar=p.avatar_url||noAvatar,name=p.display_name||p.username||"McCrack member",username="@"+(p.username||"member");
+  document.querySelectorAll(".mini-profile .avatar,.composer>.avatar,#page-profile .profile-avatar").forEach(x=>x.src=avatar);
+  const mini=document.querySelector(".mini-profile");if(mini){mini.querySelector("b").textContent=name;mini.querySelector("small").textContent=username}
+  const own=document.querySelector("#page-profile");
+  if(own){own.querySelector(".profile-identity h2").textContent=name;own.querySelector(".profile-identity p").textContent=username;own.querySelector(".profile-identity span").textContent=p.bio||"";const cover=own.querySelector(".profile-cover");cover.style.backgroundImage=p.banner_url?'linear-gradient(0deg,#07131a66,#07131a22),url("'+p.banner_url.replace(/["\\]/g,"")+'")':"";}
+  document.querySelectorAll(".post[data-author-id='"+CSS.escape(uid()||"")+"']").forEach(card=>{const img=card.querySelector(".post-head .avatar"),n=card.querySelector(".post-user b");if(img)img.src=avatar;if(n)n.textContent=name});
+ }
+ async function showMemberProfile(id){
+  if(!id)return;
+  if(id===uid()){
+   document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));$("page-profile").classList.add("active");
+   document.querySelectorAll("[data-page]").forEach(x=>x.classList.toggle("active",x.dataset.page==="profile"));
+   $("greetingTitle").textContent="Your profile";$("greetingSub").textContent="Your corner of McCrack Loop.";window.scrollTo({top:0,behavior:"smooth"});return;
+  }
+  let page=$("page-member-profile");
+  if(!page){page=document.createElement("section");page.id="page-member-profile";page.className="page";document.querySelector(".main").appendChild(page);}
+  document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));page.classList.add("active");
+  document.querySelectorAll("[data-page]").forEach(x=>x.classList.remove("active"));
+  $("greetingTitle").textContent="Profile";$("greetingSub").textContent="";page.innerHTML='<div class="empty-state" style="padding:45px;text-align:center">Loading profile…</div>';
+  window.scrollTo({top:0,behavior:"smooth"});
+  try{
+   const [pr,po,fr,fg,me]=await Promise.all([
+    db.from("profiles").select("id,username,display_name,avatar_url,bio,banner_url").eq("id",id).single(),
+    db.from("loop_posts").select("id,author_id,body,media_url,media_type,created_at").eq("author_id",id).eq("visibility","public").order("created_at",{ascending:false}).limit(60),
+    db.from("loop_follows").select("follower_id",{count:"exact",head:true}).eq("following_id",id),
+    db.from("loop_follows").select("following_id",{count:"exact",head:true}).eq("follower_id",id),
+    db.from("loop_follows").select("follower_id").eq("follower_id",uid()).eq("following_id",id).maybeSingle()
+   ]);
+   if(pr.error)throw pr.error;if(po.error)throw po.error;
+   const p=pr.data;let following=!!me.data;
+   const posts=po.data||[];
+   page.innerHTML='<div class="member-profile-banner" style="'+(p.banner_url?'background-image:linear-gradient(0deg,#07131a55,#07131a22),url(&quot;'+esc3(p.banner_url)+'&quot;)':'')+'"></div><div class="member-profile-header"><img src="'+esc3(p.avatar_url||noAvatar)+'" alt=""><div class="member-profile-identity"><h2>'+esc3(p.display_name||p.username)+'</h2><p>@'+esc3(p.username)+'</p><small>'+esc3(p.bio||"")+'</small></div><div class="member-profile-buttons"><button id="loopMemberFollow" class="pill-btn primary">'+(following?"Following":"Follow")+'</button><button id="loopMemberMessage" class="pill-btn">Message</button></div></div><div class="member-profile-stats"><span><b>'+posts.length+'</b> posts</span><span><b>'+(fr.count||0)+'</b> followers</span><span><b>'+(fg.count||0)+'</b> following</span></div><div class="profile-post-heading"><h3>Posts</h3><span>Public posts</span></div><div class="member-profile-posts">'+(posts.length?posts.map(x=>'<article class="member-profile-post">'+(x.media_type==="video"?'<video src="'+esc3(x.media_url)+'" controls playsinline></video>':x.media_type==="image"?'<img src="'+esc3(x.media_url)+'" alt="Post">':'<div class="text">'+esc3(x.body)+'</div>')+'</article>').join(""):'<div class="profile-post-empty">No public posts yet.</div>')+'</div>';
+   $("greetingTitle").textContent=p.display_name||"Profile";$("greetingSub").textContent="@"+p.username;
+   $("loopMemberFollow").onclick=async()=>{const b=$("loopMemberFollow");b.disabled=true;try{const r=following?await db.from("loop_follows").delete().eq("follower_id",uid()).eq("following_id",id):await db.from("loop_follows").insert({follower_id:uid(),following_id:id});if(r.error)throw r.error;following=!following;b.textContent=following?"Following":"Follow";say(following?"Following account.":"Unfollowed account.");}catch(ex){say(ex.message)}finally{b.disabled=false}};
+   $("loopMemberMessage").onclick=()=>{document.querySelector('[data-page="messages"]')?.click();setTimeout(()=>window.openLoopDirectMessage?.(p),80)};
+  }catch(ex){page.innerHTML='<div class="empty-state" style="padding:32px"><h2>Could not load profile</h2><p>'+esc3(ex.message)+'</p></div>'}
+ }
+ window.openLoopMemberProfile=showMemberProfile;
+ document.addEventListener("click",ev=>{
+  const t=ev.target.closest(".post-user,.post-head .avatar,.member-link,.loop-convo img,.loop-convo-copy,[data-user-id],[data-profile-id]");
+  if(!t)return;
+  const card=t.closest(".post[data-author-id],.video-card[data-user-id],.loop-convo[data-person],[data-user-id],[data-profile-id]");
+  const id=card?.dataset.authorId||card?.dataset.userId||card?.dataset.person||card?.dataset.profileId;
+  if(id){ev.preventDefault();ev.stopImmediatePropagation();showMemberProfile(id)}
+ },true);
+ const search=document.querySelector("#page-explore .search input");
+ if(search){
+  search.id="loopExploreSearch";search.placeholder="Search by name or @username";
+  let out=$("loopExploreResults");if(!out){out=document.createElement("div");out.id="loopExploreResults";search.closest(".search").after(out)}
+  let timer;
+  async function run(){
+   const q=search.value.trim().replace(/^@/,"").replace(/[%_]/g,"");
+   if(q.length<2){out.innerHTML="";return}
+   out.innerHTML='<div class="inbox-empty">Searching accounts…</div>';
+   const [a,b]=await Promise.all([db.from("profiles").select("id,username,display_name,avatar_url").ilike("username","%"+q+"%").limit(20),db.from("profiles").select("id,username,display_name,avatar_url").ilike("display_name","%"+q+"%").limit(20)]);
+   if(a.error||b.error){out.textContent=(a.error||b.error).message;return}
+   const found=[...new Map([...(a.data||[]),...(b.data||[])].map(p=>[p.id,p])).values()].filter(p=>p.id!==uid());
+   out.innerHTML=found.length?found.map(p=>'<div class="loop-person-result" data-profile-id="'+esc3(p.id)+'"><img src="'+esc3(p.avatar_url||noAvatar)+'" alt=""><div class="person-copy"><strong>'+esc3(p.display_name||p.username)+'</strong><small>@'+esc3(p.username)+'</small></div><button data-open-loop-profile="'+esc3(p.id)+'">View profile</button></div>').join(""):'<div class="empty-state" style="padding:22px">No matching accounts.</div>';
+  }
+  search.addEventListener("input",()=>{clearTimeout(timer);timer=setTimeout(run,200)});
+  search.addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();clearTimeout(timer);run()}});
+  out.addEventListener("click",ev=>{const b=ev.target.closest("[data-open-loop-profile]");if(b)showMemberProfile(b.dataset.openLoopProfile)});
+ }
+ const prevFinish=finishLoopSignIn;
+ finishLoopSignIn=async function(){await prevFinish();syncProfileEverywhere(loopProfile)};
+ const prevFeed=loadLoopFeed;
+ loadLoopFeed=async function(){await prevFeed();syncProfileEverywhere(loopProfile)};
+ if(loopProfile)syncProfileEverywhere(loopProfile);
+ document.querySelector(".mini-profile")?.addEventListener("click",()=>showMemberProfile(uid()));
+ document.querySelector(".mini-profile")?.style.setProperty("cursor","pointer");
+ document.querySelector(".composer>.avatar")?.addEventListener("click",()=>showMemberProfile(uid()));
+ document.querySelector(".composer>.avatar")?.style.setProperty("cursor","pointer");
+})();
+</script>
 </body></html>
