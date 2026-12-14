@@ -737,7 +737,7 @@ document.querySelectorAll('.search input').forEach(input=>input.addEventListener
 window.loopToast=toast;
 document.getElementById("newMessageBtn")?.addEventListener("click",()=>{});
 document.getElementById("startConversationBtn")?.addEventListener("click",()=>{});
-document.querySelectorAll("[data-message-filter]").forEach(button=>button.addEventListener("click",()=>{document.querySelectorAll("[data-message-filter]").forEach(x=>x.classList.toggle("active",x===button));}));
+document.querySelectorAll("[data-message-filter]").forEach(button=>button.addEventListener("click",()=>{messageFilter=button.dataset.messageFilter||"all";document.querySelectorAll("[data-message-filter]").forEach(x=>x.classList.toggle("active",x===button));applyMessageFilter();}));
 
 const logoutButton=document.createElement("button");logoutButton.className="pill-btn";logoutButton.textContent="Sign out";logoutButton.style.marginTop="14px";document.querySelector("#page-profile .right-card")?.appendChild(logoutButton);logoutButton.addEventListener("click",async()=>{await authClient.auth.signOut();toast("Signed out.");});
 
@@ -982,12 +982,13 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
     if(result.error){toastError(result.error);return;}await renderStoryDetails();
   }
   const msgPage=$("page-messages");
-  let activeConversation=null,activePerson=null,dmPoll=null,dmBusy=false;
+  let activeConversation=null,activePerson=null,dmPoll=null,dmBusy=false,messageFilter="all";
   function renderMessagePlaceholder(){
     const root=$("messageThread");if(root)root.innerHTML='<div class="thread-placeholder"><div class="thread-icon">↗</div><h3>Your conversations</h3><p>Choose a chat or search for someone to start a conversation.</p><button class="pill-btn primary" id="loopStartSearch">Find people</button></div>';
     $("loopStartSearch")?.addEventListener("click",()=>openNewMessageSearch());
   }
   function avatarHtml(p){return '<img src="'+esc(avatar(p))+'" alt="">';}
+  function applyMessageFilter(){const list=$("conversationList");if(!list)return;list.querySelectorAll(".loop-convo").forEach(row=>{row.hidden=messageFilter==="unread"&&Number(row.dataset.unread||0)===0})}
   async function refreshInbox(){
     const list=$("conversationList");if(!list||!currentId())return;
     const {data,error}=await authClient.from("private_conversations").select("id,user_a,user_b,last_message_at").or("user_a.eq."+currentId()+",user_b.eq."+currentId()).order("last_message_at",{ascending:false}).limit(80);
@@ -997,7 +998,9 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
     const {data:profiles,error:pe}=await authClient.from("profiles").select(profileFields).in("id",otherIds);
     if(pe){list.textContent="Could not load conversation profiles: "+pe.message;return;}
     const map=Object.fromEntries((profiles||[]).map(p=>[p.id,p]));
-    list.innerHTML=data.map(x=>{const p=map[x.user_a===currentId()?x.user_b:x.user_a]||{};return '<button class="loop-convo '+(activeConversation?.id===x.id?'active':'')+'" data-conversation="'+esc(x.id)+'" data-person="'+esc(p.id||'')+'">'+avatarHtml(p)+'<span class="loop-convo-copy"><strong>'+esc(p.display_name||p.username||"McCrack member")+'</strong><small>@'+esc(p.username||"member")+'</small></span></button>'}).join("");
+    const {data:unreadRows}=await authClient.from("dm_messages").select("conversation_id,id").in("conversation_id",data.map(x=>x.id)).neq("sender_id",currentId()).is("read_at",null);
+    const unreadMap={};(unreadRows||[]).forEach(m=>unreadMap[m.conversation_id]=(unreadMap[m.conversation_id]||0)+1);
+    list.innerHTML=data.map(x=>{const p=map[x.user_a===currentId()?x.user_b:x.user_a]||{},unread=unreadMap[x.id]||0;return '<button class="loop-convo '+(activeConversation?.id===x.id?'active':'')+'" data-conversation="'+esc(x.id)+'" data-person="'+esc(p.id||'')+'" data-unread="'+unread+'">'+avatarHtml(p)+'<span class="loop-convo-copy"><strong>'+esc(p.display_name||p.username||"McCrack member")+'</strong><small>@'+esc(p.username||"member")+(unread?' · '+unread+' unread':'')+'</small></span></button>'}).join("");applyMessageFilter();
     list.querySelectorAll("[data-conversation]").forEach(b=>b.onclick=()=>openConversation(b.dataset.conversation,b.dataset.person));
   }
   async function openConversation(conversationId,personId){
@@ -1063,7 +1066,7 @@ const logoutButton=document.createElement("button");logoutButton.className="pill
   function openNewMessageSearch(){ensureSearchUI();}
   const newBtn=$("newMessageBtn");newBtn?.addEventListener("click",openNewMessageSearch);
   $("startConversationBtn")?.addEventListener("click",openNewMessageSearch);
-  $("messageSearch")?.addEventListener("input",e=>{if(e.target.value.trim())ensureSearchUI();});
+  $("messageSearch")?.addEventListener("input",e=>{if(e.target.value.trim()){ensureSearchUI();$("loopPeopleSearch").value=e.target.value;searchPeople(e.target.value)}else renderMessagePlaceholder()});
   $("messageSearch")?.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();ensureSearchUI();const q=e.target.value;setTimeout(()=>{if($("loopPeopleSearch")){$("loopPeopleSearch").value=q;searchPeople(q)}},0)}});
   $("messageThread")?.addEventListener("click",e=>{if(e.target.id==="loopStartSearch")openNewMessageSearch()});
   const exploreInput=document.querySelector("#page-explore .search input");
